@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+webref/
+history/*.rl
+*.part
+webspec-demo.mp4
+.claude/
+.agents/

@@ -1,0 +1,98 @@
+{
+  "selection_rule": "Step 1, mechanical: every pull request merged since 2024-08-01 in 18 WHATWG specification repositories whose description links pull requests or issues in at least two other specification repositories. Test suites, implementations, tools and position trackers are not counted. Run find_cases.py to repeat it. Checked 2026-11-29: 1,142 merged pull requests, 20 match. Step 2, by reading each match: it becomes a case only if it changes, renames or removes a definition that already existed, the linked items are follow-up changes in other specifications, and it was opened after 2024-08-23, the first Webref snapshot with algorithm data. Four qualify. The other 16 are listed under excluded with the reason.",
+  "snapshot_rule": "Latest Webref commit before the upstream pull request was opened.",
+  "cases": [
+    {
+      "name": "DOM moveBefore()",
+      "upstream": "https://github.com/whatwg/dom/pull/1307",
+      "opened": "2024-08-26",
+      "snapshot": "2024-08-23",
+      "upstream_spec": "dom",
+      "definitions": [
+        "dom#concept-node-insert-ext",
+        "dom#concept-node-remove-ext"
+      ],
+      "definitions_from": "The two hooks the proposal says it changes the use of.",
+      "expected": {
+        "html": "https://github.com/whatwg/html/pull/10657",
+        "selection-api": "https://github.com/w3c/selection-api/pull/341",
+        "pointerevents3": "https://github.com/w3c/pointerevents/issues/526"
+      }
+    },
+    {
+      "name": "Fetch request window becomes traversable for user prompts",
+      "upstream": "https://github.com/whatwg/fetch/pull/1823",
+      "opened": "2025-05-09",
+      "snapshot": "2025-05-08",
+      "upstream_spec": "fetch",
+      "definitions": [
+        "fetch#concept-request-window"
+      ],
+      "definitions_from": "The one definition the diff renames and redefines.",
+      "expected": {
+        "html": "https://github.com/whatwg/html/pull/11250",
+        "CSP3": "https://github.com/w3c/webappsec-csp/pull/724",
+        "permissions-policy-1": "https://github.com/w3c/webappsec-permissions-policy/pull/565",
+        "webdriver-bidi": "https://github.com/w3c/webdriver-bidi/pull/918",
+        "fedcm-1": "https://github.com/w3c-fedid/FedCM/pull/723",
+        "attribution-reporting-api": "https://github.com/WICG/attribution-reporting-api/pull/1519",
+        "shared-storage": "https://github.com/WICG/shared-storage/pull/235",
+        "private-aggregation-api": "https://github.com/patcg-individual-drafts/private-aggregation-api/pull/182",
+        "topics": "https://github.com/patcg-individual-drafts/topics/pull/390"
+      }
+    },
+    {
+      "name": "Web IDL QuotaExceededError becomes an interface",
+      "upstream": "https://github.com/whatwg/webidl/pull/1465",
+      "opened": "2025-01-27",
+      "snapshot": "2025-01-26",
+      "upstream_spec": "webidl",
+      "definitions": [
+        "webidl#quotaexceedederror"
+      ],
+      "definitions_from": "The exception name the pull request replaces.",
+      "expected": {
+        "html": "https://github.com/whatwg/html/pull/11440",
+        "fs": "https://github.com/whatwg/fs/pull/171",
+        "IndexedDB-3": "https://github.com/w3c/IndexedDB/pull/463",
+        "service-workers": "https://github.com/w3c/ServiceWorker/pull/1782",
+        "webcodecs": "https://github.com/w3c/webcodecs/pull/898",
+        "handwriting-recognition": "https://github.com/WICG/handwriting-recognition/pull/38",
+        "writing-assistance-apis": "https://github.com/webmachinelearning/writing-assistance-apis/pull/72"
+      }
+    },
+    {
+      "name": "HTML renames the HTMLOrSVGElement mixin",
+      "upstream": "https://github.com/whatwg/html/pull/12416",
+      "opened": "2026-05-04",
+      "snapshot": "2026-05-03",
+      "upstream_spec": "html",
+      "definitions": [
+        "html#htmlorsvgelement"
+      ],
+      "definitions_from": "The one interface mixin the pull request renames.",
+      "expected": {
+        "SVG2": "https://github.com/w3c/svgwg/pull/1103",
+        "mathml-core": "https://github.com/w3c/mathml-core/pull/324"
+      }
+    }
+  ],
+  "excluded": {
+    "whatwg/html#11426": "Moves speculation rules text into HTML from another document. Adds new definitions. No existing definition changed.",
+    "whatwg/html#9546": "Opened 2023-07-21, before the first Webref snapshot with algorithm data.",
+    "whatwg/html#10528": "Opened 2024-07-30, before the first Webref snapshot with algorithm data.",
+    "whatwg/webidl#1447": "Editorial markup change. No definition changed.",
+    "whatwg/console#241": "Editorial markup change. No definition changed.",
+    "whatwg/infra#645": "Editorial markup change. No definition changed.",
+    "whatwg/streams#1330": "Editorial markup change. No definition changed.",
+    "whatwg/fetch#1848": "Adds new definitions. No existing definition changed.",
+    "whatwg/html#12239": "Adds new definitions. No existing definition changed.",
+    "whatwg/html#12000": "Adds new definitions. No existing definition changed.",
+    "whatwg/html#10737": "Adds new definitions. No existing definition changed.",
+    "whatwg/html#13006": "Fills in two unfinished worklet steps to support a change in another specification. No definition that other specifications use changed.",
+    "whatwg/html#12513": "Is itself a follow-up to a change in another specification.",
+    "whatwg/html#12353": "Is itself a follow-up to a change in another specification.",
+    "whatwg/html#12191": "Is itself a follow-up to a change in another specification.",
+    "whatwg/html#10792": "Is itself a follow-up to a change in another specification."
+  }
+}
