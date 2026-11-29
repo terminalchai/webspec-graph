@@ -1,6 +1,7 @@
 """WebSpec Graph: see which specifications, algorithms and APIs depend on a web platform definition."""
 import argparse
 import json
+import subprocess
 import sys
 
 import graph
@@ -28,7 +29,7 @@ def show_impact(result, limit):
         print(f"  ... {len(result['apis']) - limit} more. Use --limit or --json.")
 
 
-def show_checklist(result, snapshot):
+def checklist_markdown(result, snapshot):
     """Markdown that an editor can paste into a pull request description."""
     short = {t["href"]: f"{t['spec']}#{t['href'].partition('#')[2]}" for t in result["definitions"]}
 
@@ -37,7 +38,8 @@ def show_checklist(result, snapshot):
         if spec["direct"]:
             reasons.append("links directly to " + ", ".join(f"`{short[href]}`" for href in spec["direct"]))
         if spec["paths"]:
-            reasons.append(f"{sum(p['algorithms'] for p in spec['paths'])} algorithm dependencies, "
+            count = sum(p["algorithms"] for p in spec["paths"])
+            reasons.append(f"{count} algorithm {'dependency' if count == 1 else 'dependencies'}, "
                            f"nearest {min(p['hops'] for p in spec['paths'])} hop(s)")
         name = f"[{spec['title']}]({spec['url']})" if spec["url"] else spec["title"]
         return f"- [ ] {name} (`{spec['spec']}`): {'; '.join(reasons)}"
@@ -52,10 +54,19 @@ def show_checklist(result, snapshot):
     if weaker:
         out += ["", f"<details><summary>Weaker candidates ({len(weaker)}), reached only through longer "
                     "algorithm paths</summary>", "", *weaker, "", "</details>"]
-    print("\n".join(out))
+    return "\n".join(out)
 
 
 def main(argv=None):
+    try:
+        return run(argv)
+    except (OSError, subprocess.CalledProcessError) as error:
+        # A missing store, a port already in use, or git failing during fetch.
+        print(error)
+        return 2
+
+
+def run(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
@@ -88,6 +99,9 @@ def main(argv=None):
     command.add_argument("member")
     command.add_argument("--realm")
     add("replay", "DOM moveBefore() case on the pre-proposal snapshot").set_defaults(snapshot="2024-08-23")
+    command = add("serve", "open the visual explorer in your browser (local only)")
+    command.add_argument("--port", type=int, default=8765)
+    command.add_argument("--no-browser", action="store_true")
     commands.add_parser("backtest", help="replay known historical changes and score the results") \
         .add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
@@ -117,6 +131,9 @@ def main(argv=None):
             print(f"  {name:<14} found {hits} of {expected}, flagged {flagged} spec(s)")
         return 0
 
+    if args.command == "serve":
+        import server
+        return server.run(args.snapshot, args.port, not args.no_browser)
     if args.command == "fetch":
         print(graph.fetch(args.snapshot))
         return 0
@@ -149,7 +166,7 @@ def main(argv=None):
             print(json.dumps(result, indent=1)) if args.json else show_impact(result, args.limit)
         elif args.command == "checklist":
             result = graph.changeset(db, args.definitions, args.depth)
-            print(json.dumps(result, indent=1)) if args.json else show_checklist(result, args.snapshot)
+            print(json.dumps(result, indent=1) if args.json else checklist_markdown(result, args.snapshot))
         elif args.command == "why":
             rows = graph.why(db, graph.resolve(db, args.definition)["href"], args.spec, args.depth, args.limit)
             if args.json:

@@ -4,6 +4,8 @@
 
 Before you change a web platform definition, see every specification, algorithm and API that depends on it, with the path that connects them.
 
+![The explorer showing which specifications depend on DOM's removing steps, and the paths from HTML](docs/explorer.png)
+
 ## Use case
 
 Web standards are written as hundreds of separate documents that call into each other. When an editor changes one definition in DOM, algorithms in HTML, Fullscreen or WebDriver may need to change too. Finding them today means searching each document by hand.
@@ -60,6 +62,14 @@ python -m venv .venv
 
 On macOS or Linux use `python3` and `.venv/bin/python`.
 
+For the visual explorer shown above:
+
+```powershell
+.\.venv\Scripts\python webspec.py serve
+```
+
+It opens `http://127.0.0.1:8765/` in your browser. Search for a definition or pick an example, click a specification to see its paths, and open "Cypher behind this" to see the query Relate ran. It uses only the Python standard library, listens on your own machine only, and opens the store read-only.
+
 Expected first lines:
 
 ```text
@@ -105,6 +115,7 @@ More commands:
 
 | Command | What it answers |
 | --- | --- |
+| `webspec.py serve` | The same answers in a browser, with a graph view and clickable paths |
 | `webspec.py find "removing steps"` | Which definition do I mean? |
 | `webspec.py impact dom#concept-node-remove-ext --depth 2` | What depends on it? |
 | `webspec.py why dom#concept-node-remove-ext page-lifecycle` | Show me the path from that spec |
@@ -114,7 +125,7 @@ More commands:
 | `webspec.py replay` | The `moveBefore()` case in full |
 | `webspec.py stats` | What is in the store? |
 | `webspec.py cypher "MATCH (s:Spec) RETURN count(s) AS specs"` | Your own read-only Cypher |
-| `python -m unittest` | 14 tests against the stores |
+| `python -m unittest` | 16 tests against the stores and the explorer |
 | `python find_cases.py` | Repeat the backtest case selection (needs the GitHub CLI) |
 
 Add `--json` to `impact`, `why`, `checklist` and `backtest` for machine-readable output.
@@ -169,6 +180,12 @@ What this says, plainly:
 - Four cases is a small sample. "Flagged but not expected" may include specifications that needed work nobody linked.
 
 `webspec.py replay` prints the full `moveBefore()` result.
+
+### A mistake it surfaced in a live specification
+
+The result for DOM's removing steps lists WebDriver as a weaker candidate. Its path shows why: WebDriver's [reset the input state](https://w3c.github.io/webdriver/#dfn-reset-the-input-state) removes an entry from a map, but the word "remove" links to DOM's definition for removing a node from a tree. We checked this in the live editor's draft on 2026-11-30. So that dependency is not real, and the link looks like a mistake in the source. It has not been reported upstream.
+
+This is the practical reason every result carries its path. A reviewer can open each hop and dismiss a false candidate in seconds, or spot a wrong link.
 
 ## Limits
 

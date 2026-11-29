@@ -120,5 +120,53 @@ class BacktestTests(unittest.TestCase):
         self.assertEqual((fetch["direct links"]["hits"], fetch["direct or <= 2"]["hits"]), (8, 9))
 
 
+class ExplorerTests(unittest.TestCase):
+    """The local web explorer answers from the same store."""
+
+    @classmethod
+    def setUpClass(cls):
+        import threading
+        import server
+        cls.server = server.make_server("current", 0)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.base = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def get(self, path):
+        import urllib.error
+        import urllib.request
+        try:
+            with urllib.request.urlopen(self.base + path) as response:
+                return response.status, response.read()
+        except urllib.error.HTTPError as error:
+            return error.code, error.read()
+
+    def test_page_and_impact(self):
+        import json
+        status, page = self.get("/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"WebSpec Graph", page)
+        status, body = self.get("/api/impact?d=dom%23concept-node-remove-ext")
+        result = json.loads(body)
+        self.assertEqual(status, 200)
+        self.assertEqual(result["target"], REMOVE)
+        self.assertEqual(result["specs"][0]["title"], "HTML Standard")
+        status, body = self.get("/api/why?d=dom%23concept-node-remove-ext&spec=html")
+        self.assertEqual(json.loads(body)[0]["chain"][0], REMOVE)
+        status, body = self.get("/api/checklist?d=dom%23concept-node-remove-ext&d=dom%23concept-node-insert-ext")
+        self.assertIn("### Review first (2)", json.loads(body)["markdown"])
+
+    def test_bad_input_is_an_error_not_a_crash(self):
+        self.assertEqual(self.get("/api/impact?d=dom%23no-such-definition")[0], 404)
+        self.assertEqual(self.get("/api/impact?d=dom%23concept-node-remove-ext&depth=99")[0], 400)
+        self.assertEqual(self.get("/api/impact")[0], 400)
+        self.assertEqual(self.get("/api/checklist")[0], 400)
+        self.assertEqual(self.get("/secret.txt")[0], 404)
+
+
 if __name__ == "__main__":
     unittest.main()
