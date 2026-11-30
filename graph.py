@@ -132,9 +132,11 @@ def parse(ed):
     links = set()
     for path in sorted((ed / "links").glob("*.json")):
         body = _read(path).get("links", {})
-        for kind in ("rawlinks", "autolinks"):
-            for url, info in (body.get(kind) or {}).items():
-                for anchor in info.get("anchors", []):
+        # Newer extracts split links into rawlinks and autolinks; older ones are a single map.
+        split = "rawlinks" in body or "autolinks" in body
+        for group in ([body.get("rawlinks"), body.get("autolinks")] if split else [body]):
+            for url, info in (group or {}).items():
+                for anchor in (info if isinstance(info, list) else info.get("anchors", [])):
                     href = f"{url}#{anchor}"
                     if href in dfns and dfns[href]["spec"] != path.stem:
                         links.add((spec(path.stem), href))
@@ -304,9 +306,14 @@ def changeset(db, references, depth=3):
     """Merge the impact of several definitions changed together into one list of specs to review."""
     targets = [resolve(db, reference) for reference in references]
     own = {target["spec"] for target in targets}
-    specs = {}
+    specs, apis = {}, {}
     for target in targets:
-        for row in impact(db, target["href"], depth)["specs"]:
+        result = impact(db, target["href"], depth)
+        for api in result["apis"]:
+            key = (api["interface"], api["member"])
+            if key not in apis or api["hops"] < apis[key]["hops"]:
+                apis[key] = api
+        for row in result["specs"]:
             if row["spec"] in own:
                 continue
             entry = specs.setdefault(row["spec"], {"spec": row["spec"], "tier": 2, "direct": [], "paths": []})
@@ -324,7 +331,8 @@ def changeset(db, references, depth=3):
         entry["url"] = details.get(entry["spec"], {}).get("url") or ""
     ranked = sorted(specs.values(), key=lambda s: (s["tier"], not s["direct"],
                                                    -sum(p["algorithms"] for p in s["paths"]), s["spec"]))
-    return {"definitions": targets, "depth": _depth(depth), "specs": ranked}
+    return {"definitions": targets, "depth": _depth(depth), "specs": ranked,
+            "apis": [apis[key] for key in sorted(apis, key=lambda k: (apis[k]["hops"], k))]}
 
 
 def why(db, href, spec, depth=3, limit=3):

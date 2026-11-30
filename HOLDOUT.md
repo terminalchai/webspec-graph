@@ -3,6 +3,14 @@
 Written and committed **before** any pull request in the test population was listed or read.
 The commit history of this file shows what was fixed in advance.
 
+## Amendment, 2026-11-30, after the first run was stopped
+
+The first run flagged nothing for the pull requests it reached. The cause was in the graph loader, not in the rules:
+Webref's `links` extracts from before August 2024 are a single map, and the loader only read the newer
+`rawlinks` and `autolinks` groups. The run was stopped, the loader was fixed (`graph.parse`), cached results were
+discarded and the test was run again from the start. The extraction rules, population, measurement and pass mark
+below are unchanged. Partial output from the broken run (all zero) had been seen.
+
 ## Question
 
 Given only a specification pull request, can the tool work out which definitions it changes and name the other
