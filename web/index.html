@@ -39,6 +39,8 @@ svg .spec { cursor:pointer; }
 .hop { border:1px solid var(--line); border-radius:8px; padding:8px 10px; overflow-wrap:anywhere; }
 .hop.end { border-color:var(--target); }
 .wide { grid-column:1 / -1; margin:0; }
+.inline { display:flex; gap:8px; margin-top:4px; }
+.spaced { display:block; margin-top:24px; }
 .uses { text-align:center; color:var(--muted); font:12px Consolas, monospace; padding:2px 0; }
 pre, textarea { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:12px; color:inherit;
                 font:13px/1.5 Consolas, monospace; white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 0; }
@@ -53,11 +55,40 @@ ul.plain li { padding:4px 0; border-bottom:1px solid var(--line); overflow-wrap:
   <h1>WebSpec Graph</h1>
   <p class="muted" id="info">Loading the store…</p>
 
-  <label class="muted" for="q">Find a definition by name or id</label>
+  <form id="reviewForm" class="panel">
+    <label class="muted" for="pr">Review a specification pull request: paste its link (needs network)</label>
+    <div class="inline">
+      <input id="pr" type="search" placeholder="https://github.com/whatwg/fetch/pull/1823" autocomplete="off">
+      <button id="reviewButton">Review</button>
+    </div>
+    <div class="chips"><button type="button" class="example" data-pr="https://github.com/whatwg/fetch/pull/1823">Example: Fetch #1823</button>
+      <button type="button" class="example" data-pr="https://github.com/whatwg/webidl/pull/1465">Example: Web IDL #1465</button></div>
+  </form>
+
+  <p id="error" class="muted" role="alert"></p>
+
+  <div id="review" hidden>
+    <div class="panel">
+      <h2 id="reviewTitle"></h2>
+      <div id="reviewNotes"></div>
+      <p class="muted" id="reviewRule"></p>
+      <div class="chips" id="reviewDefinitions"></div>
+    </div>
+    <div class="grid">
+      <div class="panel"><h2>Review first <span class="tag" id="reviewFirstCount"></span></h2><div id="reviewFirst"></div></div>
+      <div class="panel"><h2>Weaker candidates <span class="tag" id="reviewWeakCount"></span></h2><div id="reviewWeak"></div></div>
+    </div>
+    <div class="panel">
+      <h2>Checklist for the pull request <span class="tag" id="reviewApis"></span></h2>
+      <textarea id="reviewMarkdown" readonly></textarea>
+      <p><button id="reviewCopy">Copy Markdown</button></p>
+    </div>
+  </div>
+
+  <label class="muted spaced" for="q">Or find a definition by name or id</label>
   <input id="q" type="search" placeholder="for example: removing steps" autocomplete="off">
   <div class="chips" id="examples"></div>
   <div id="results"></div>
-  <p id="error" class="muted" role="alert"></p>
 
   <div id="answer" hidden>
     <div class="panel">
@@ -111,7 +142,9 @@ const $ = id => document.getElementById(id);
 const SVG = "http://www.w3.org/2000/svg";
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
 const svg = (tag, attrs) => { const n = document.createElementNS(SVG, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
-let cypher = {}, current = null, chosen = [], timer = 0, request = 0;
+let cypher = {}, current = null, chosen = [], timer = 0, request = 0, active = null, chosenFrom = null;
+// Reviews of a past change are answered from the graph taken before it; everything else uses the current one.
+const at = params => active ? { ...params, snapshot: active } : params;
 
 async function api(path, params) {
   const query = new URLSearchParams();
@@ -178,16 +211,72 @@ function listSpecs(target, specs) {
   }
 }
 
-async function show(reference) {
+function reasons(spec) {
+  const short = href => "#" + href.split("#")[1];
+  const parts = [];
+  if (spec.direct.length) parts.push("links to " + spec.direct.slice(0, 2).map(short).join(", ") + (spec.direct.length > 2 ? " and " + (spec.direct.length - 2) + " more" : ""));
+  const paths = spec.paths.reduce((sum, p) => sum + p.algorithms, 0);
+  if (paths) parts.push(paths + (paths === 1 ? " algorithm dependency" : " algorithm dependencies"));
+  return parts.join("; ");
+}
+
+let reviewSnapshot = "current";
+function listReview(box, specs) {
+  box.replaceChildren();
+  if (!specs.length) box.append(el("p", "None in this snapshot.", "muted"));
+  for (const spec of specs) {
+    const row = el("button", null, "row");
+    row.type = "button";
+    row.append(el("span", spec.title), el("span", reasons(spec), "tag"));
+    const definition = spec.direct[0] || spec.paths[0].definition;
+    row.addEventListener("click", () => show(definition, reviewSnapshot).then(() => {
+      const found = current && current.specs.find(item => item.spec === spec.spec);
+      if (found) return showPaths(found);
+    }));
+    box.append(row);
+  }
+}
+
+async function reviewPull(link) {
+  const button = $("reviewButton");
+  $("error").textContent = ""; $("review").hidden = true;
+  button.disabled = true; button.textContent = "Reading…";
+  try {
+    const result = await api("/api/review", { pr: link });
+    const pull = result.pull_request;
+    reviewSnapshot = result.snapshot;
+    $("review").hidden = false;
+    $("reviewTitle").textContent = pull.owner + "/" + pull.repo + "#" + pull.number + ": " + pull.title;
+    $("reviewNotes").replaceChildren(...result.notes.map(note => el("p", note)));
+    const shown = result.definitions.length ? result.definitions : result.nearby;
+    $("reviewRule").textContent = result.definitions.length ? "Definitions this pull request removes or renames. Select one to explore it:"
+      : shown.length ? "Definitions near the edits. Select one to look it up:" : "";
+    $("reviewDefinitions").replaceChildren(...shown.map(definition => {
+      const chip = el("button", (definition.text || "definition") + "  #" + definition.href.split("#")[1]);
+      chip.type = "button";
+      chip.addEventListener("click", () => show(definition.href, result.snapshot).then(() => $("answer").scrollIntoView({ behavior: "smooth" })));
+      return chip;
+    }));
+    const first = result.specs.filter(s => s.tier === 1), weak = result.specs.filter(s => s.tier === 2);
+    $("reviewFirstCount").textContent = first.length; $("reviewWeakCount").textContent = weak.length;
+    listReview($("reviewFirst"), first); listReview($("reviewWeak"), weak);
+    $("reviewApis").textContent = result.apis.length ? result.apis.length + (result.apis.length === 1 ? " API member involved" : " API members involved") : "";
+    $("reviewMarkdown").value = result.markdown;
+  } catch (error) { fail(error); }
+  finally { button.disabled = false; button.textContent = "Review"; }
+}
+
+async function show(reference, snapshot) {
   const mine = ++request;
+  active = snapshot && snapshot !== "current" ? snapshot : null;
   $("error").textContent = "";
   try {
-    const result = await api("/api/impact", { d: reference, depth: $("depth").value });
+    const result = await api("/api/impact", at({ d: reference, depth: $("depth").value }));
     if (mine !== request) return;
     current = result;
     $("results").replaceChildren();
     $("answer").hidden = false; $("pathPanel").hidden = true;
-    $("title").textContent = (result.definition.text || "definition") + "  ·  " + result.definition.spec;
+    $("title").textContent = (result.definition.text || "definition") + "  ·  " + result.definition.spec + (active ? "  ·  graph from " + active : "");
     $("link").textContent = result.target; $("link").href = result.target;
     const first = result.specs.filter(s => s.tier === 1), weak = result.specs.filter(s => s.tier === 2);
     $("firstCount").textContent = first.length; $("weakCount").textContent = weak.length;
@@ -216,7 +305,7 @@ async function showPaths(spec, quiet) {
   history.replaceState(null, "", "#d=" + encodeURIComponent(current.target) + "&spec=" + encodeURIComponent(spec.spec));
   $("whyCypher").textContent = cypher.why.replaceAll("$depth", current.depth);
   try {
-    const rows = spec.algorithms ? await api("/api/why", { d: current.target, spec: spec.spec, depth: current.depth }) : [];
+    const rows = spec.algorithms ? await api("/api/why", at({ d: current.target, spec: spec.spec, depth: current.depth })) : [];
     if (spec.direct) paths.append(el("p", "The specification text links to this definition directly" + (rows.length ? "." : ", outside any extracted algorithm."), "wide"));
     for (const row of rows) {
       const column = el("div");
@@ -255,13 +344,27 @@ async function refreshChecklist() {
   $("checkPanel").hidden = !chosen.length;
   $("checkCount").textContent = chosen.length + (chosen.length === 1 ? " definition" : " definitions");
   if (!chosen.length) return;
-  try { $("markdown").value = (await api("/api/checklist", { d: chosen, depth: $("depth").value })).markdown; }
+  const params = { d: chosen, depth: $("depth").value };
+  if (chosenFrom) params.snapshot = chosenFrom;
+  try { $("markdown").value = (await api("/api/checklist", params)).markdown; }
   catch (error) { fail(error); }
 }
 
+$("reviewForm").addEventListener("submit", event => { event.preventDefault(); if ($("pr").value.trim()) reviewPull($("pr").value.trim()); });
+document.querySelectorAll(".example").forEach(chip => chip.addEventListener("click", () => { $("pr").value = chip.dataset.pr; reviewPull(chip.dataset.pr); }));
+$("reviewCopy").addEventListener("click", async () => {
+  const box = $("reviewMarkdown");
+  try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand("copy"); }
+  $("reviewCopy").textContent = "Copied"; setTimeout(() => { $("reviewCopy").textContent = "Copy Markdown"; }, 1500);
+});
 $("q").addEventListener("input", event => { clearTimeout(timer); timer = setTimeout(() => search(event.target.value), 180); });
 $("depth").addEventListener("change", () => { if (current) show(current.target); refreshChecklist(); });
-$("add").addEventListener("click", () => { if (current && !chosen.includes(current.target)) chosen.push(current.target); refreshChecklist(); });
+$("add").addEventListener("click", () => {
+  if (!current) return;
+  if (chosenFrom !== active) { chosen = []; chosenFrom = active; }  // one checklist comes from one graph
+  if (!chosen.includes(current.target)) chosen.push(current.target);
+  refreshChecklist();
+});
 $("clear").addEventListener("click", () => { chosen = []; refreshChecklist(); });
 $("copy").addEventListener("click", async () => {
   const box = $("markdown");
@@ -281,6 +384,7 @@ api("/api/info").then(info => {
   $("info").textContent = "One Relate file: " + f(n.Dfn) + " definitions, " + f(n.Member) + " API members and " + f(n.Spec) +
     " specifications, joined by " + f(r.USES) + " algorithm links. Webref snapshot " + info.snapshot + " (" + info.revision.slice(0, 10) + ").";
   const link = new URLSearchParams(location.hash.slice(1));
+  if (link.get("pr")) { $("pr").value = link.get("pr"); return reviewPull(link.get("pr")); }
   if (link.get("d")) return show(link.get("d")).then(() => {
     const spec = current && current.specs.find(item => item.spec === link.get("spec"));
     if (spec) return showPaths(spec, true);

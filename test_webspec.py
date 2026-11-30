@@ -168,5 +168,120 @@ class ExplorerTests(unittest.TestCase):
         self.assertEqual(self.get("/secret.txt")[0], 404)
 
 
+DIFF = """diff --git a/dom.bs b/dom.bs
+--- a/dom.bs
++++ b/dom.bs
+@@ -2,3 +2,3 @@
+ before
+-<dfn export id=concept-node-remove-ext>removing steps</dfn> for
++<dfn export id=concept-node-remove-ext>detaching steps</dfn> for
+ after
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -1 +1 @@
+-<dfn id=concept-node-insert-ext>x</dfn>
++y
+"""
+OLD = "intro\nbefore\n<dfn export id=concept-node-remove-ext>removing steps</dfn> for\nafter\n"
+HEAD = "diff --git a/x.bs b/x.bs\n--- a/x.bs\n+++ b/x.bs\n"
+
+
+class ReviewTests(unittest.TestCase):
+    """Reading a pull request. No network: the diff and the old file are given."""
+
+    DEFINITIONS = [{"href": "h#a", "id": "a", "text": "alpha"}, {"href": "h#b", "id": "b", "text": "beta"},
+                   {"href": "h#c1", "id": "c1", "text": "twin"}, {"href": "h#c2", "id": "c2", "text": "twin"}]
+
+    def extract(self, diff, old):
+        import review
+        return review.extract(diff, lambda path: old, self.DEFINITIONS)
+
+    def test_removed_definition_by_id_and_by_text(self):
+        old = '<dfn id=a>zzz</dfn>\n<dfn lt="beta|b2">b</dfn>\n'
+        diff = HEAD + '@@ -1,2 +0,0 @@\n-<dfn id=a>zzz</dfn>\n-<dfn lt="beta|b2">b</dfn>\n'
+        self.assertEqual(self.extract(diff, old), (["h#a", "h#b"], "removed"))
+
+    def test_ambiguous_text_is_not_matched(self):
+        diff = HEAD + "@@ -1 +0,0 @@\n-<dfn>twin</dfn>\n"
+        self.assertEqual(self.extract(diff, "<dfn>twin</dfn>\n"), ([], "none"))
+
+    def test_enclosing_rule_when_nothing_is_removed(self):
+        diff = HEAD + "@@ -2,2 +2,3 @@\n step\n+new step\n end\n"
+        self.assertEqual(self.extract(diff, "<dfn id=a>alpha</dfn>\nstep\nend\n"), (["h#a"], "enclosing"))
+
+    def test_other_files_are_ignored(self):
+        diff = HEAD.replace("x.bs", "x.md") + "@@ -1 +0,0 @@\n-<dfn id=a>alpha</dfn>\n"
+        self.assertEqual(self.extract(diff, "<dfn id=a>alpha</dfn>\n"), ([], "none"))
+
+    def test_pull_request_links(self):
+        import pull_request
+        self.assertEqual(pull_request.parse_url("https://github.com/whatwg/fetch/pull/1823/files"),
+                         ("whatwg", "fetch", 1823))
+        self.assertEqual(pull_request.parse_url("whatwg/dom#1307"), ("whatwg", "dom", 1307))
+        for bad in ("https://example.com/a/b/pull/1", "whatwg/..#1", "https://github.com/whatwg/dom", ""):
+            with self.assertRaises(ValueError):
+                pull_request.parse_url(bad)
+
+    def test_review_lists_specs_and_apis(self):
+        import pull_request
+        import webspec
+        db = graph.open_store()
+        self.addCleanup(db.close)
+        pull = {"owner": "whatwg", "repo": "dom", "number": 1, "title": "Example", "url": "https://example.invalid",
+                "merged": False, "diff": DIFF, "source": lambda path: OLD}
+        self.assertEqual(pull_request.specs_of(db, "whatwg", "dom"), ["dom"])
+        result = pull_request.run(db, pull)
+        self.assertEqual([d["href"] for d in result["definitions"]], [REMOVE])
+        self.assertEqual([s["spec"] for s in result["specs"] if s["direct"]], ["html", "fullscreen"])
+        self.assertIn(("ChildNode", "remove"), {(a["interface"], a["member"]) for a in result["apis"]})
+        text = webspec.review_markdown(result, "current")
+        self.assertIn("removed rule: 1", text)
+        self.assertIn("ChildNode.remove", text)
+
+    def test_review_gives_no_list_when_nothing_is_removed(self):
+        import pull_request
+        import webspec
+        db = graph.open_store()
+        self.addCleanup(db.close)
+        diff = DIFF.replace("-<dfn export id=concept-node-remove-ext>removing steps</dfn> for\n"
+                            "+<dfn export id=concept-node-remove-ext>detaching steps</dfn> for\n",
+                            " <dfn export id=concept-node-remove-ext>removing steps</dfn> for\n+one more step\n")
+        pull = {"owner": "whatwg", "repo": "dom", "number": 3, "title": "Add", "url": "https://example.invalid",
+                "merged": False, "diff": diff, "source": lambda path: OLD}
+        result = pull_request.run(db, pull)
+        self.assertEqual((result["rule"], result["definitions"], result["specs"]), ("enclosing", [], []))
+        self.assertEqual([d["href"] for d in result["nearby"]], [REMOVE])
+        self.assertIn("Definitions near the edits", webspec.review_markdown(result, "current"))
+
+    def test_older_link_extracts_are_read(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            ed = Path(folder)
+            (ed / "dfns").mkdir()
+            (ed / "links").mkdir()
+            (ed / "index.json").write_text(json.dumps({"results": []}))
+            (ed / "dfns" / "a.json").write_text(json.dumps({"dfns": [{"href": "https://a/#x"}, {"href": "https://a/#y"},
+                                                                     {"href": "https://a/#z"}]}))
+            for name, links in (("old", {"https://a/": ["x"]}), ("mid", {"https://a/": {"anchors": ["y"]}}),
+                                ("new", {"autolinks": {"https://a/": {"anchors": ["z"]}}})):
+                (ed / "links" / f"{name}.json").write_text(json.dumps({"links": links}))
+            self.assertEqual(graph.parse(ed)["links"], [("mid", "https://a/#y"), ("new", "https://a/#z"),
+                                                        ("old", "https://a/#x")])
+
+    def test_review_with_nothing_matched_says_so(self):
+        import pull_request
+        import webspec
+        db = graph.open_store()
+        self.addCleanup(db.close)
+        pull = {"owner": "whatwg", "repo": "dom", "number": 2, "title": "Docs", "url": "https://example.invalid",
+                "merged": False, "diff": "", "source": lambda path: ""}
+        result = pull_request.run(db, pull)
+        self.assertEqual((result["rule"], result["specs"]), ("none", []))
+        self.assertIn("Nothing to list.", webspec.review_markdown(result, "current"))
+
+
 if __name__ == "__main__":
     unittest.main()

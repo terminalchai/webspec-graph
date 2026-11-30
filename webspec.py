@@ -57,6 +57,29 @@ def checklist_markdown(result, snapshot):
     return "\n".join(out)
 
 
+def review_markdown(result, snapshot):
+    """The checklist for a pull request, with how its definitions were read and which APIs are involved."""
+    pull = result["pull_request"]
+    head = [f"Pull request [{pull['owner']}/{pull['repo']}#{pull['number']}]({pull['url']}): {pull['title']}"]
+    head += [f"\n> {note}" for note in result["notes"]]
+    if not result["definitions"]:
+        nearby = [f"- [{d['text'] or d['id']}]({d['href']})" for d in result["nearby"]]
+        if nearby:
+            nearby = ["", "Definitions near the edits, to look up yourself:", "", *nearby]
+        return "\n".join(["## Specifications to check", "", *head, "", "Nothing to list.", *nearby])
+    body = checklist_markdown(result, snapshot).split("\n")
+    head.append(f"\nDefinitions read from the change by the {result['rule']} rule: {len(result['definitions'])}.")
+    out = [body[0], "", *head, "", *body[2:]]
+    if result["apis"]:
+        out += ["", f"<details><summary>APIs that reach the changed definitions ({len(result['apis'])})</summary>", ""]
+        out += [f"- [`{a['interface']}.{a['member']}`]({a['href']}) ({a['spec']}, {a['hops']} hop(s))"
+                for a in result["apis"][:25]]
+        if len(result["apis"]) > 25:
+            out.append(f"- and {len(result['apis']) - 25} more")
+        out += ["", "</details>"]
+    return "\n".join(out)
+
+
 def main(argv=None):
     try:
         return run(argv)
@@ -99,6 +122,12 @@ def run(argv=None):
     command.add_argument("member")
     command.add_argument("--realm")
     add("replay", "DOM moveBefore() case on the pre-proposal snapshot").set_defaults(snapshot="2024-08-23")
+    command = add("review", "read a specification pull request and list what to check (needs network)")
+    command.add_argument("pull_request", help="https://github.com/owner/repo/pull/N or owner/repo#N")
+    command.set_defaults(snapshot=None)  # a backtest case uses its pre-change graph unless told otherwise
+    command.add_argument("--spec", help="specification short name, if it cannot be told from the repository")
+    command.add_argument("--depth", type=int, default=3)
+    command.add_argument("--json", action="store_true")
     command = add("serve", "open the visual explorer in your browser (local only)")
     command.add_argument("--port", type=int, default=8765)
     command.add_argument("--no-browser", action="store_true")
@@ -143,6 +172,14 @@ def run(argv=None):
               f"algorithm links resolved to a definition.")
         return 0
 
+    if args.command == "review" and not args.snapshot:
+        import pull_request
+        try:
+            args.snapshot = pull_request.case_snapshot(args.pull_request) or "current"
+        except ValueError as error:
+            print(error)
+            return 2
+
     db = graph.open_store(args.snapshot)
     try:
         if args.command == "stats":
@@ -167,6 +204,10 @@ def run(argv=None):
         elif args.command == "checklist":
             result = graph.changeset(db, args.definitions, args.depth)
             print(json.dumps(result, indent=1) if args.json else checklist_markdown(result, args.snapshot))
+        elif args.command == "review":
+            import pull_request
+            result = pull_request.run(db, pull_request.fetch(args.pull_request), args.spec, args.depth, args.snapshot)
+            print(json.dumps(result, indent=1) if args.json else review_markdown(result, args.snapshot))
         elif args.command == "why":
             rows = graph.why(db, graph.resolve(db, args.definition)["href"], args.spec, args.depth, args.limit)
             if args.json:

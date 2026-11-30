@@ -2,15 +2,17 @@
 
 [![tests](https://github.com/terminalchai/webspec-graph/actions/workflows/test.yml/badge.svg)](https://github.com/terminalchai/webspec-graph/actions/workflows/test.yml)
 
-Before you change a web platform definition, see every specification, algorithm and API that depends on it, with the path that connects them.
+Paste a web specification pull request and see which other specifications to check, with the reason for each.
 
-![The explorer showing which specifications depend on DOM's removing steps, and the paths from HTML](docs/explorer.png)
+![The explorer reviewing Fetch pull request 1823: the definition it renames and the specifications to check](docs/review.png)
 
 ## Use case
 
-Web standards are written as hundreds of separate documents that call into each other. When an editor changes one definition in DOM, algorithms in HTML, Fullscreen or WebDriver may need to change too. Finding them today means searching each document by hand.
+Web standards are written as hundreds of separate documents that call into each other. When an editor changes one definition in DOM, algorithms in HTML, Fullscreen or WebDriver may need to change too.
 
-WebSpec Graph is for specification editors, browser engineers reviewing a spec change, and test reviewers. You name a definition. It returns the specifications to review, the API members that reach the definition, and the chain of algorithms behind each answer. Every hop is a URL you can open.
+The basic links are already public. [W3C Webref](https://github.com/w3c/webref) publishes them as `backrefs` data, and [Webdex](https://dontcallmedom.github.io/webdex/) shows, term by term, which specifications link to it. WebSpec Graph starts where those stop: it answers for a whole change, ranks what to check, shows the chain of algorithms behind each answer and names the API members involved.
+
+WebSpec Graph is for specification editors, browser engineers reviewing a spec change, and test reviewers. You give it a pull request, or name a definition. It returns the specifications to review, the API members that reach the changed definitions, and the chain of algorithms behind each answer. Every hop is a URL you can open.
 
 The relationships that matter:
 
@@ -48,7 +50,7 @@ MATCH p=(d:Dfn {href:$h})<-[:USES*0..3]-(a:Dfn)<-[:SPECIFIED_BY]-(m:Member)-[:ON
 RETURN i.name, m.name, min(length(p)) - 2 AS hops
 ```
 
-Without the graph, the first question means searching 775 separate documents. The second and third cannot be answered by text search at all, because they follow one algorithm into another.
+The first question is the one Webref's `backrefs` and Webdex already answer; for DOM's removing steps both list Fullscreen and HTML, the same as this graph's direct links. The second and third follow one algorithm into another and join the result to API members, which we have not seen either of them do.
 
 ## Setup and run
 
@@ -62,13 +64,32 @@ python -m venv .venv
 
 On macOS or Linux use `python3` and `.venv/bin/python`.
 
-For the visual explorer shown above:
+### Review a pull request
+
+This is the one command that needs the network: it reads the public pull request from GitHub.
+
+```powershell
+.\.venv\Scripts\python webspec.py review https://github.com/whatwg/fetch/pull/1823
+```
+
+It reads which definitions the change removes or renames, asks the graph what depends on them and prints a checklist to paste into the pull request. [Fetch #1823](https://github.com/whatwg/fetch/pull/1823) renames one definition; the "Review first" list holds eight specifications, and all eight are ones the pull request links follow-up work in. (It is one of the cases the rules were developed on. See the held-out test below for how they do on unseen changes.)
+
+For the two backtest pull requests with a removed definition shipped as examples, the review runs on the graph taken before the change. Any other pull request runs on the current graph.
+
+* If a change removes or renames no definition, the tool says so and gives no list. It shows the definitions near the edits for you to look up.
+* The specification is found from the repository (`whatwg/<name>` or `<owner>.github.io/<name>`). Otherwise add `--spec <shortname>`.
+* Sources must be Bikeshed (`.bs`), `.src.html` or HTML's `source`.
+* GitHub allows 60 anonymous requests an hour and a review uses three. Set `GITHUB_TOKEN` for more.
+
+### The visual explorer
+
+![The explorer showing which specifications depend on DOM's removing steps](docs/explorer.png)
 
 ```powershell
 .\.venv\Scripts\python webspec.py serve
 ```
 
-It opens `http://127.0.0.1:8765/` in your browser. Search for a definition or pick an example, click a specification to see its paths, and open "Cypher behind this" to see the query Relate ran. It uses only the Python standard library, listens on your own machine only, and opens the store read-only.
+It opens `http://127.0.0.1:8765/` in your browser. Paste a pull request link, or search for a definition or pick an example, click a specification to see its paths, and open "Cypher behind this" to see the query Relate ran. It uses only the Python standard library, listens on your own machine only, and opens the stores read-only. Only a pull request review reaches out to GitHub.
 
 Expected first lines:
 
@@ -115,6 +136,7 @@ More commands:
 
 | Command | What it answers |
 | --- | --- |
+| `webspec.py review <pull request link>` | What should be checked because of this change? |
 | `webspec.py serve` | The same answers in a browser, with a graph view and clickable paths |
 | `webspec.py find "removing steps"` | Which definition do I mean? |
 | `webspec.py impact dom#concept-node-remove-ext --depth 2` | What depends on it? |
@@ -125,8 +147,9 @@ More commands:
 | `webspec.py replay` | The `moveBefore()` case in full |
 | `webspec.py stats` | What is in the store? |
 | `webspec.py cypher "MATCH (s:Spec) RETURN count(s) AS specs"` | Your own read-only Cypher |
-| `python -m unittest` | 16 tests against the stores and the explorer |
+| `python -m unittest` | 25 tests against the stores, the review rules and the explorer |
 | `python find_cases.py` | Repeat the backtest case selection (needs the GitHub CLI) |
+| `python holdout.py` | Repeat the held-out test (needs the GitHub CLI and network) |
 
 Add `--json` to `impact`, `why`, `checklist` and `backtest` for machine-readable output.
 
@@ -158,7 +181,24 @@ All are Relate single-file stores and open read-only. The 2026-05-03 snapshot ha
 
 Add `--snapshot 2024-08-23` (or another date from `graph.py`) to both commands for a history store.
 
-## Does it find real follow-up work?
+## Does it work on changes it has not seen?
+
+The rules for reading a pull request, the pull requests to test them on, and the pass mark were written down and committed before any of those pull requests was listed ([HOLDOUT.md](HOLDOUT.md)). The population is every WHATWG pull request merged from January 2022 to July 2024 whose description links work in at least two other specification repositories. Each was run on Webref as it was before the pull request opened.
+
+| Pull requests | Count | Linked follow-ups found | Baseline | Flagged |
+| --- | ---: | --- | --- | --- |
+| **Removing or renaming a definition** | 5 | **10 of 15** | 3 of 15 | 30, median 5 |
+| Only adding or editing text (surrounding definition guessed) | 7 | 1 of 15 | 2 of 15 | 33, median 0 |
+| Nothing matched | 1 | 0 of 2 | 0 of 2 | 0 |
+| All | 13 | 11 of 32 | 5 of 32 | 63 |
+
+The baseline flags the same number of repositories, taking those that link most to the changed specification as a whole.
+
+* It passed its mark for changes that remove or rename definitions, on the smallest sample the mark allowed. One in three flagged repositories was a linked follow-up; the others may or may not have needed work.
+* The guess for other changes did worse than the baseline, so it was removed from the tool.
+* One run was stopped and repeated: the loader could not read Webref's older link files. The rules did not change, and HOLDOUT.md records it.
+
+## Does it find real follow-up work when the definition is known?
 
 `webspec.py backtest` replays four real upstream changes. For each one it opens the graph built from Webref as it was the day before the pull request was opened, asks what depends on the changed definition, and compares the answer with the specifications that the pull request itself links follow-up work in.
 
@@ -189,14 +229,26 @@ This is the practical reason every result carries its path. A reviewer can open 
 
 ## Limits
 
+- Pull request review lists specifications only for removed or renamed definitions. Changes that add features have no existing dependency to follow.
 - `USES` means an algorithm's steps link to a definition. A link is a mention, not always a call. The backtest shows paths longer than one hop add few real results and many candidates.
 - 90% of algorithm links resolve to a known definition (61,401 of 67,913). The rest point at anchors Webref does not list. Some specifications resolve poorly, for example JSON-LD and CSS Color 4.
 - Algorithms that Webref extracts without an anchor are not in the graph.
 - The graph describes specification text. Browser implementations, feature flags and runtime behaviour are separate questions.
-- Comparison against existing tools such as W3C Strudy has not been done. The baseline in the backtest is this graph's own direct-link query.
+- The direct-link lookup is not new (see Related work). The backtest's "direct links" column shows what that existing information can find; the longer paths are what this graph adds, and they add little recall.
+
+## Related work
+
+| Project | What it offers | How this differs |
+| --- | --- | --- |
+| [Webref `backrefs`](https://github.com/w3c/webref/tree/curated/ed/backrefs) | For each definition, the specifications that link to it | This graph adds algorithm chains, API members and a ranked answer for several definitions |
+| [Webdex](https://dontcallmedom.github.io/webdex/) | A website listing where each term is defined and referenced | One term at a time, without chains |
+| [WebIDLpedia](https://dontcallmedom.github.io/webidlpedia/) | Explorer for Web IDL across specifications | Centred on interfaces, not on algorithm steps |
+| [Strudy](https://github.com/w3c/strudy) | Reports anomalies in specifications | Looks for defects, not for what a change affects |
+
+These descriptions come from each project's own pages, read on 2026-11-30.
 
 ## Credits and disclosure
 
 - **Relate capabilities used:** embedded Python library, single-file persistent store, indexes, parameterized Cypher, variable-length path queries, read-only connections.
 - **Third-party data:** extracts generated by [W3C Webref](https://github.com/w3c/webref) and Reffy from public specifications. The Webref MIT notice is in `WEBREF-LICENSE`. The stores hold definition names, ids and URLs, not specification prose.
-- **AI tools:** Codex wrote the first prototype with design feedback from Antigravity. Claude Code wrote the current graph loader, queries and tests. Grok assisted with contest research. The running application uses no AI model and needs no API key.
+- **AI tools:** Codex wrote the first prototype with design feedback from Antigravity. Claude Code wrote the current graph loader, queries, pull request review, explorer and tests, and scripted and rendered the demo video. Grok assisted with contest research. The running application uses no AI model and needs no API key.

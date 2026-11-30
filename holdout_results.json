@@ -1,0 +1,502 @@
+{
+ "candidates": 19,
+ "included": 13,
+ "verdict": "pass",
+ "removed_rule": {
+  "pull_requests": 5,
+  "expected": 15,
+  "found": 10,
+  "recall": 0.667,
+  "flagged": 30,
+  "median_flagged": 5,
+  "baseline_found": 3
+ },
+ "all": {
+  "pull_requests": 13,
+  "expected": 32,
+  "found": 11,
+  "recall": 0.344,
+  "flagged": 63,
+  "median_flagged": 1,
+  "baseline_found": 5
+ },
+ "enclosing_rule": {
+  "pull_requests": 7,
+  "expected": 15,
+  "found": 1,
+  "recall": 0.067,
+  "flagged": 33,
+  "median_flagged": 0,
+  "baseline_found": 2
+ },
+ "no_definition": {
+  "pull_requests": 1,
+  "expected": 2,
+  "found": 0,
+  "recall": 0.0,
+  "flagged": 0,
+  "median_flagged": 0,
+  "baseline_found": 0
+ },
+ "results": [
+  {
+   "repo": "whatwg/xhr",
+   "number": 319,
+   "title": "Resource Timing integration",
+   "opened": "2021-03-17T16:29:17Z",
+   "linked": [
+    "w3c/resource-timing",
+    "whatwg/fetch"
+   ],
+   "revision": "a7bc3ca2fe4e42fa51d2c39a2a7d38fee7834525",
+   "rule": "enclosing",
+   "definitions": [
+    "https://xhr.spec.whatwg.org/#handle-errors",
+    "https://xhr.spec.whatwg.org/#handle-response-end-of-body"
+   ],
+   "expected": [
+    "w3c/resource-timing",
+    "whatwg/fetch"
+   ],
+   "found": [],
+   "flagged": [],
+   "baseline_found": []
+  },
+  {
+   "repo": "whatwg/html",
+   "number": 7320,
+   "title": "Add the <search> element",
+   "opened": "2021-11-08T22:47:00Z",
+   "linked": [
+    "w3c/html-aam",
+    "w3c/html-aria"
+   ],
+   "revision": "9835f0c1a968551794b7299b3a15faab04e5d7c6",
+   "rule": "enclosing",
+   "definitions": [
+    "https://html.spec.whatwg.org/multipage/dom.html#flow-content-2",
+    "https://html.spec.whatwg.org/multipage/dom.html#palpable-content-2",
+    "https://html.spec.whatwg.org/multipage/grouping-content.html#hierarchically-correct-main-element",
+    "https://html.spec.whatwg.org/multipage/parsing.html#special"
+   ],
+   "expected": [
+    "w3c/html-aam",
+    "w3c/html-aria"
+   ],
+   "found": [],
+   "flagged": [
+    "model-element"
+   ],
+   "baseline_found": []
+  },
+  {
+   "repo": "whatwg/dom",
+   "number": 1032,
+   "title": "Introduce AbortSignal.timeout()",
+   "opened": "2021-11-19T17:55:02Z",
+   "linked": [
+    "whatwg/fetch",
+    "wicg/serial"
+   ],
+   "revision": "7b628ac840879cb775f499456afd8dfe5b5a491f",
+   "rule": "none",
+   "definitions": [],
+   "expected": [
+    "whatwg/fetch",
+    "wicg/serial"
+   ],
+   "found": [],
+   "flagged": [],
+   "baseline_found": []
+  },
+  {
+   "repo": "whatwg/html",
+   "number": 7567,
+   "title": "Replace origin with storage key for BroadcastChannel partitioning",
+   "opened": "2022-02-02T20:49:51Z",
+   "linked": [
+    "w3c/web-locks",
+    "whatwg/storage"
+   ],
+   "revision": "c0852d3a9a6e8aa71be52533e631d23b648d0b95",
+   "rule": "enclosing",
+   "definitions": [
+    "https://html.spec.whatwg.org/multipage/infrastructure.html#obtain-a-session-storage-bottle-map",
+    "https://html.spec.whatwg.org/multipage/web-messaging.html#dom-broadcastchannel-postmessage"
+   ],
+   "expected": [
+    "w3c/web-locks",
+    "whatwg/storage"
+   ],
+   "found": [],
+   "flagged": [],
+   "baseline_found": []
+  },
+  {
+   "repo": "whatwg/webidl",
+   "number": 1111,
+   "title": "Editorial: Completion reform for ECMAScript AOs",
+   "opened": "2022-03-01T23:05:10Z",
+   "linked": [
+    "tc39/ecma262",
+    "whatwg/html"
+   ],
+   "revision": "4ed887c29aaa64eda4bf855b61463038de0ee3dd",
+   "rule": "enclosing",
+   "definitions": [
+    "https://webidl.spec.whatwg.org/#LegacyPlatformObjectGetOwnProperty",
+    "https://webidl.spec.whatwg.org/#abstract-opdef-converttoint",
+    "https://webidl.spec.whatwg.org/#arraybuffer-transfer",
+    "https://webidl.spec.whatwg.org/#buffersource-detached",
+    "https://webidl.spec.whatwg.org/#construct-a-callback-function",
+    "https://webidl.spec.whatwg.org/#converted-to-a-numeric-type-or-bigint",
+    "https://webidl.spec.whatwg.org/#create-a-legacy-callback-interface-object",
+    "https://webidl.spec.whatwg.org/#create-a-legacy-factory-function",
+    "https://webidl.spec.whatwg.org/#create-a-named-properties-object",
+    "https://webidl.spec.whatwg.org/#create-a-namespace-object",
+    "https://webidl.spec.whatwg.org/#create-an-interface-object",
+    "https://webidl.spec.whatwg.org/#create-an-interface-prototype-object",
+    "https://webidl.spec.whatwg.org/#creating-an-observable-array-exotic-object",
+    "https://webidl.spec.whatwg.org/#default-tojson-steps",
+    "https://webidl.spec.whatwg.org/#define-the-asynchronous-iteration-methods",
+    "https://webidl.spec.whatwg.org/#define-the-global-property-references",
+    "https://webidl.spec.whatwg.org/#define-the-iteration-methods",
+    "https://webidl.spec.whatwg.org/#dfn-asynchronous-iterator-prototype-object",
+    "https://webidl.spec.whatwg.org/#dfn-attribute-getter",
+    "https://webidl.spec.whatwg.org/#dfn-attribute-setter",
+    "https://webidl.spec.whatwg.org/#dfn-callback-this-value",
+    "https://webidl.spec.whatwg.org/#dfn-create-frozen-array",
+    "https://webidl.spec.whatwg.org/#dfn-create-operation-function",
+    "https://webidl.spec.whatwg.org/#dfn-detach",
+    "https://webidl.spec.whatwg.org/#dfn-get-buffer-source-copy",
+    "https://webidl.spec.whatwg.org/#dfn-map-size-getter",
+    "https://webidl.spec.whatwg.org/#dfn-perform-steps-once-promise-is-settled",
+    "https://webidl.spec.whatwg.org/#dfn-unforgeable-property-name",
+    "https://webidl.spec.whatwg.org/#ecmascript-throw",
+    "https://webidl.spec.whatwg.org/#internally-create-a-new-object-implementing-the-interface",
+    "https://webidl.spec.whatwg.org/#invoke-a-callback-function",
+    "https://webidl.spec.whatwg.org/#invoke-indexed-setter",
+    "https://webidl.spec.whatwg.org/#is-an-array-index",
+    "https://webidl.spec.whatwg.org/#iterator-result",
+    "https://webidl.spec.whatwg.org/#wait-for-all"
+   ],
+   "expected": [
+    "tc39/ecma262",
+    "whatwg/html"
+   ],
+   "found": [
+    "whatwg/html"
+   ],
+   "flagged": [
+    "css-shared-element-transitions-1",
+    "gpuweb/gpuweb",
+    "immersive-web/webxr",
+    "w3c/css-houdini-drafts",
+    "w3c/geolocation-api",
+    "w3c/hr-time",
+    "w3c/mediacapture-main",
+    "w3c/navigation-timing",
+    "w3c/payment-request",
+    "w3c/performance-timeline",
+    "w3c/reporting",
+    "w3c/server-timing",
+    "w3c/web-locks",
+    "w3c/web-nfc",
+    "w3c/webcrypto",
+    "w3c/webrtc-pc",
+    "webassembly/spec",
+    "webaudio/web-audio-api",
+    "webbluetoothcg/web-bluetooth",
+    "whatwg/dom",
+    "whatwg/encoding",
+    "whatwg/fetch",
+    "whatwg/html",
+    "whatwg/notifications",
+    "whatwg/streams",
+    "wicg/app-history",
+    "wicg/file-system-access",
+    "wicg/scheduling-apis",
+    "wicg/serial",
+    "wicg/ua-client-hints"
+   ],
+   "baseline_found": [
+    "whatwg/html"
+   ]
+  },
+  {
+   "repo": "whatwg/fetch",
+   "number": 1413,
+   "title": "Call `finalize and report timing` automatically on end-of-body",
+   "opened": "2022-03-16T14:36:55Z",
+   "linked": [
+    "w3c/beacon",
+    "w3c/csswg-drafts",
+    "w3c/navigation-timing",
+    "w3c/resource-timing",
+    "whatwg/html",
+    "whatwg/xhr"
+   ],
+   "revision": "d683bd35b0d72b8cc6c585137ff8c83702cf47d1",
+   "rule": "removed",
+   "definitions": [
+    "https://fetch.spec.whatwg.org/#concept-response-timing-info",
+    "https://fetch.spec.whatwg.org/#fetch-timing-info-decoded-body-size",
+    "https://fetch.spec.whatwg.org/#fetch-timing-info-encoded-body-size",
+    "https://fetch.spec.whatwg.org/#finalize-and-report-timing",
+    "https://fetch.spec.whatwg.org/#update-timing-info-from-stored-response"
+   ],
+   "expected": [
+    "w3c/beacon",
+    "w3c/csswg-drafts",
+    "w3c/navigation-timing",
+    "w3c/resource-timing",
+    "whatwg/html",
+    "whatwg/xhr"
+   ],
+   "found": [
+    "w3c/beacon",
+    "w3c/csswg-drafts",
+    "w3c/resource-timing",
+    "whatwg/html",
+    "whatwg/xhr"
+   ],
+   "flagged": [
+    "w3c/beacon",
+    "w3c/csswg-drafts",
+    "w3c/resource-timing",
+    "whatwg/html",
+    "whatwg/xhr"
+   ],
+   "baseline_found": [
+    "whatwg/html",
+    "whatwg/xhr"
+   ]
+  },
+  {
+   "repo": "whatwg/fetch",
+   "number": 1449,
+   "title": "Add render-blocking boolean to fetch timing info",
+   "opened": "2022-06-02T15:01:25Z",
+   "linked": [
+    "w3c/resource-timing",
+    "whatwg/html"
+   ],
+   "revision": "e7b2aaa3343e92d746666933d97f03faceffda9b",
+   "rule": "enclosing",
+   "definitions": [
+    "https://fetch.spec.whatwg.org/#concept-fetch-resume",
+    "https://fetch.spec.whatwg.org/#fetch-timing-info-server-timing-headers"
+   ],
+   "expected": [
+    "w3c/resource-timing",
+    "whatwg/html"
+   ],
+   "found": [],
+   "flagged": [
+    "w3c/mediacapture-record",
+    "w3c/server-timing"
+   ],
+   "baseline_found": [
+    "whatwg/html"
+   ]
+  },
+  {
+   "repo": "whatwg/html",
+   "number": 8111,
+   "title": "Define link processing for prefetch",
+   "opened": "2022-07-18T08:44:27Z",
+   "linked": [
+    "w3c/resource-hints",
+    "w3c/webappsec-fetch-metadata",
+    "whatwg/fetch"
+   ],
+   "revision": "ed49d5d7fe9c6fac3e3fd6c4d7dcaf9569ede6ff",
+   "rule": "enclosing",
+   "definitions": [
+    "https://html.spec.whatwg.org/multipage/links.html#link-type-prefetch"
+   ],
+   "expected": [
+    "w3c/resource-hints",
+    "w3c/webappsec-fetch-metadata",
+    "whatwg/fetch"
+   ],
+   "found": [],
+   "flagged": [],
+   "baseline_found": []
+  },
+  {
+   "repo": "whatwg/html",
+   "number": 8351,
+   "title": "[meta] Clean events index",
+   "opened": "2022-10-04T07:44:43Z",
+   "linked": [
+    "w3c/webappsec-csp",
+    "whatwg/dom"
+   ],
+   "revision": "c6ae827d46387dbd078f5ca318d5f64e597e3ecb",
+   "rule": "removed",
+   "definitions": [
+    "https://html.spec.whatwg.org/multipage/indices.html#event-cut",
+    "https://html.spec.whatwg.org/multipage/indices.html#event-paste",
+    "https://html.spec.whatwg.org/multipage/indices.html#event-securitypolicyviolation",
+    "https://html.spec.whatwg.org/multipage/indices.html#event-slotchange"
+   ],
+   "expected": [
+    "w3c/webappsec-csp",
+    "whatwg/dom"
+   ],
+   "found": [
+    "w3c/webappsec-csp",
+    "whatwg/dom"
+   ],
+   "flagged": [
+    "w3c/webappsec-csp",
+    "whatwg/dom"
+   ],
+   "baseline_found": []
+  },
+  {
+   "repo": "whatwg/html",
+   "number": 8496,
+   "title": "Make reflect work for ElementInternals",
+   "opened": "2022-11-11T15:32:49Z",
+   "linked": [
+    "w3c/aria",
+    "w3c/core-aam"
+   ],
+   "revision": "4daa03df9d2c9a36d1b69f2798673cfb6c29f40d",
+   "rule": "removed",
+   "definitions": [
+    "https://html.spec.whatwg.org/multipage/browsing-the-web.html#hh-replace",
+    "https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#attr-associated-element",
+    "https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#attr-associated-elements",
+    "https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#cached-attr-associated-elements",
+    "https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#clamped-to-the-range",
+    "https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#explicitly-set-attr-element",
+    "https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#explicitly-set-attr-elements",
+    "https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#limited-to-numbers-greater-than-zero",
+    "https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#limited-to-only-non-negative-numbers",
+    "https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#limited-to-only-non-negative-numbers-greater-than-zero",
+    "https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#limited-to-only-non-negative-numbers-greater-than-zero-with-fallback",
+    "https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#reflect",
+    "https://html.spec.whatwg.org/multipage/custom-elements.html#native-accessibility-semantics-map",
+    "https://html.spec.whatwg.org/multipage/document-sequences.html#bcg-append",
+    "https://html.spec.whatwg.org/multipage/document-sequences.html#bcg-remove"
+   ],
+   "expected": [
+    "w3c/aria",
+    "w3c/core-aam"
+   ],
+   "found": [
+    "w3c/aria"
+   ],
+   "flagged": [
+    "w3c/aria",
+    "w3c/navigation-timing",
+    "w3c/svgwg",
+    "w3c/trusted-types",
+    "w3c/virtual-keyboard",
+    "wicg/attribution-reporting-api",
+    "wicg/navigation-api",
+    "wicg/portals"
+   ],
+   "baseline_found": []
+  },
+  {
+   "repo": "whatwg/dom",
+   "number": 1152,
+   "title": "Add AbortSignal.any()",
+   "opened": "2023-02-07T00:49:37Z",
+   "linked": [
+    "w3c/serviceworker",
+    "whatwg/fetch",
+    "whatwg/streams"
+   ],
+   "revision": "1a31f07e1814cf8919c0dd87023aaab20cd84a14",
+   "rule": "removed",
+   "definitions": [
+    "https://dom.spec.whatwg.org/#abortsignal-abort-algorithms",
+    "https://dom.spec.whatwg.org/#abortsignal-abort-reason",
+    "https://dom.spec.whatwg.org/#abortsignal-add",
+    "https://dom.spec.whatwg.org/#abortsignal-follow"
+   ],
+   "expected": [
+    "w3c/serviceworker",
+    "whatwg/fetch",
+    "whatwg/streams"
+   ],
+   "found": [
+    "whatwg/fetch",
+    "whatwg/streams"
+   ],
+   "flagged": [
+    "w3c/geolocation-sensor",
+    "w3c/web-locks",
+    "w3c/web-nfc",
+    "w3c/webappsec-credential-management",
+    "w3c/webauthn",
+    "w3c/webrtc-encoded-transform",
+    "w3c/webtransport",
+    "webbluetoothcg/web-bluetooth",
+    "whatwg/fetch",
+    "whatwg/streams",
+    "wicg/close-watcher",
+    "wicg/eyedropper-api",
+    "wicg/idle-detection",
+    "wicg/scheduling-apis",
+    "wicg/serial"
+   ],
+   "baseline_found": [
+    "w3c/serviceworker"
+   ]
+  },
+  {
+   "repo": "whatwg/html",
+   "number": 9486,
+   "title": "Use appropriate fetch destination for JSON&CSS modules",
+   "opened": "2023-07-04T10:48:45Z",
+   "linked": [
+    "w3c/webappsec-csp",
+    "whatwg/fetch"
+   ],
+   "revision": "a0a5df3d0656ef0c59090f1e812d1e47984d03f5",
+   "rule": "enclosing",
+   "definitions": [
+    "https://html.spec.whatwg.org/multipage/webappapis.html#fetch-a-single-module-script",
+    "https://html.spec.whatwg.org/multipage/webappapis.html#module-type-allowed"
+   ],
+   "expected": [
+    "w3c/webappsec-csp",
+    "whatwg/fetch"
+   ],
+   "found": [],
+   "flagged": [],
+   "baseline_found": []
+  },
+  {
+   "repo": "whatwg/html",
+   "number": 10450,
+   "title": "Update `@@foo` symbol notation to `%Symbol.foo%` notation",
+   "opened": "2024-07-01T19:19:30Z",
+   "linked": [
+    "tc39/ecma262",
+    "whatwg/webidl"
+   ],
+   "revision": "a2685770e27a599a3503d1653924e5142be992c7",
+   "rule": "removed",
+   "definitions": [
+    "https://html.spec.whatwg.org/multipage/infrastructure.html#%40%40hasinstance",
+    "https://html.spec.whatwg.org/multipage/infrastructure.html#%40%40isconcatspreadable",
+    "https://html.spec.whatwg.org/multipage/infrastructure.html#%40%40toprimitive",
+    "https://html.spec.whatwg.org/multipage/infrastructure.html#%40%40tostringtag"
+   ],
+   "expected": [
+    "tc39/ecma262",
+    "whatwg/webidl"
+   ],
+   "found": [],
+   "flagged": [],
+   "baseline_found": []
+  }
+ ]
+}

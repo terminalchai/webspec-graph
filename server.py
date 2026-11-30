@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import graph
+import pull_request
 import webspec
 
 PAGE = graph.ROOT / "web" / "index.html"
@@ -29,13 +30,20 @@ def titles(db, names):
     return {row["name"]: row for row in rows}
 
 
-def answer(db, snapshot, path, query):
+def answer(open_graph, default_snapshot, path, query):
     """Return the JSON body for one API call. Raises LookupError or ValueError on bad input."""
     def one(name, default=None):
         values = query.get(name) or ([default] if default is not None else [])
         if not values:
             raise ValueError(f"missing parameter: {name}")
         return values[0]
+
+    snapshot = one("snapshot", default_snapshot)
+    if path == "/api/review" and snapshot == "current" and not query.get("snapshot"):
+        snapshot = pull_request.case_snapshot(one("pr")) or "current"
+    if snapshot not in graph.SNAPSHOTS:
+        raise ValueError(f"unknown snapshot: {snapshot}")
+    db = open_graph(snapshot)
 
     if path == "/api/info":
         counts = db.execute("MATCH (n) RETURN labels(n)[0] AS kind, count(*) AS total").data()
@@ -64,6 +72,13 @@ def answer(db, snapshot, path, query):
         if not result["definitions"]:
             raise ValueError("missing parameter: d")
         return {"markdown": webspec.checklist_markdown(result, snapshot)}
+    if path == "/api/review":
+        result = pull_request.run(db, pull_request.fetch(one("pr")), None, int(one("depth", "3")), snapshot)
+        result["markdown"] = webspec.review_markdown(result, snapshot)
+        known = titles(db, {spec["spec"] for spec in result["specs"]})
+        for spec in result["specs"]:
+            spec["title"] = known.get(spec["spec"], {}).get("title") or spec["spec"]
+        return result
     raise LookupError("unknown address")
 
 
@@ -71,11 +86,12 @@ def make_server(snapshot="current", port=8765):
     graph.open_store(snapshot).close()  # fail now, with the fetch and build hint, if the store is missing
     local = threading.local()
 
-    def connection():
-        # Relate connections belong to the thread that opened them, so open one on the serving thread.
-        if not hasattr(local, "db"):
-            local.db = graph.open_store(snapshot)
-        return local.db
+    def connection(name):
+        # Relate connections belong to the thread that opened them, so open them on the serving thread.
+        stores = local.__dict__.setdefault("stores", {})
+        if name not in stores:
+            stores[name] = graph.open_store(name)
+        return stores[name]
 
     class Handler(BaseHTTPRequestHandler):
         def send(self, status, body, kind):
@@ -91,9 +107,9 @@ def make_server(snapshot="current", port=8765):
             if url.path == "/":
                 return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             try:
-                body = answer(connection(), snapshot, url.path, parse_qs(url.query))
+                body = answer(connection, snapshot, url.path, parse_qs(url.query))
                 status = 200
-            except (LookupError, ValueError, graph.relate.Error) as error:
+            except (LookupError, ValueError, OSError, graph.relate.Error) as error:
                 body, status = {"error": str(error)}, 404 if isinstance(error, LookupError) else 400
             self.send(status, json.dumps(body).encode("utf-8"), "application/json; charset=utf-8")
 
@@ -101,7 +117,7 @@ def make_server(snapshot="current", port=8765):
             pass
 
     server = HTTPServer(("127.0.0.1", port), Handler)
-    server.close_store = lambda: hasattr(local, "db") and local.db.close()
+    server.close_store = lambda: [db.close() for db in getattr(local, "stores", {}).values()]
     return server
 
 

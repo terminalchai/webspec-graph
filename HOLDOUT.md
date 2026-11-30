@@ -11,6 +11,28 @@ Webref's `links` extracts from before August 2024 are a single map, and the load
 discarded and the test was run again from the start. The extraction rules, population, measurement and pass mark
 below are unchanged. Partial output from the broken run (all zero) had been seen.
 
+## Result
+
+**Pass**, by the mark set below, on the smallest sample it allowed. Run on 2026-11-30; full data in
+`holdout_results.json`. 19 pull requests matched the search; 13 had two or more linked specification repositories.
+
+| Group | Pull requests | Expected found | Flagged (total, median) | Baseline found |
+| --- | ---: | --- | --- | --- |
+| **Removed rule (the test group)** | 5 | **10 of 15 (67%)** | 30, median 5 | 3 of 15 |
+| Enclosing rule | 7 | 1 of 15 | 33, median 0 | 2 of 15 |
+| Nothing matched | 1 | 0 of 2 | 0 | 0 of 2 |
+| All | 13 | 11 of 32 (34%) | 63, median 1 | 5 of 32 |
+
+What this means:
+
+* When a pull request removes or renames definitions, the tool did far better than the baseline. 10 of the 30
+  repositories it flagged were linked follow-ups.
+* The enclosing guess did worse than the baseline. It was removed from the tool after this test: such pull requests
+  now get no list, only the nearby definitions.
+* Across all 13 pull requests the tool found about a third of the linked work. Changes that add new things have no
+  existing dependency to follow.
+* Five pull requests is a small sample. "Linked in the description" is an imperfect record of follow-up work.
+
 ## Question
 
 Given only a specification pull request, can the tool work out which definitions it changes and name the other
