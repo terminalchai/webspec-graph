@@ -249,7 +249,7 @@ async function reviewPull(link) {
     $("reviewTitle").textContent = pull.owner + "/" + pull.repo + "#" + pull.number + ": " + pull.title;
     $("reviewNotes").replaceChildren(...result.notes.map(note => el("p", note)));
     const shown = result.definitions.length ? result.definitions : result.nearby;
-    $("reviewRule").textContent = result.definitions.length ? "Definitions this pull request removes or renames. Select one to explore it:"
+    $("reviewRule").textContent = result.definitions.length ? "Definitions this pull request removes, renames or edits. Select one to explore it:"
       : shown.length ? "Definitions near the edits. Select one to look it up:" : "";
     $("reviewDefinitions").replaceChildren(...shown.map(definition => {
       const chip = el("button", (definition.text || "definition") + "  #" + definition.href.split("#")[1]);

@@ -75,6 +75,21 @@ class CurrentGraphTests(unittest.TestCase):
         self.assertEqual(specs["html"]["title"], "HTML Standard")
         self.assertEqual([s["tier"] for s in result["specs"]], sorted(s["tier"] for s in result["specs"]))
 
+    def test_bad_input_gets_a_plain_message(self):
+        import contextlib
+        import io
+        import webspec
+        with self.assertRaisesRegex(LookupError, "No specification called 'nospec'"):
+            graph.why(self.db, REMOVE, "nospec")
+        with self.assertRaisesRegex(ValueError, "depth must be between"):
+            graph.impact(self.db, REMOVE, "abc")
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()) as errors:
+            webspec.main(["impact", "dom#concept-node-remove-ext", "--limit", "-1"])
+        self.assertIn("0 or more", errors.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(webspec.main(["find", "zzzzqqqq"]), 1)
+        self.assertIn("No definition matches.", output.getvalue())
+
     def test_find(self):
         self.assertIn(REMOVE, [row["href"] for row in graph.find(self.db, "removing steps")])
 
@@ -270,6 +285,15 @@ class ReviewTests(unittest.TestCase):
                 (ed / "links" / f"{name}.json").write_text(json.dumps({"links": links}))
             self.assertEqual(graph.parse(ed)["links"], [("mid", "https://a/#y"), ("new", "https://a/#z"),
                                                         ("old", "https://a/#x")])
+
+    def test_review_rejects_an_unknown_specification(self):
+        import pull_request
+        db = graph.open_store()
+        self.addCleanup(db.close)
+        pull = {"owner": "whatwg", "repo": "dom", "number": 4, "title": "x", "url": "https://example.invalid",
+                "merged": False, "diff": DIFF, "source": lambda path: OLD}
+        with self.assertRaisesRegex(LookupError, "No specification called 'nope'"):
+            pull_request.run(db, pull, spec="nope")
 
     def test_review_with_nothing_matched_says_so(self):
         import pull_request

@@ -8,7 +8,7 @@ Paste a web specification pull request and see which other specifications to che
 
 Web standards are hundreds of documents that depend on each other. When an editor changes a definition in DOM, Fetch or Web IDL, other specifications may have to follow. W3C Webref (`backrefs`) and Webdex already show which specifications link to a single term. WebSpec Graph answers for a whole pull request.
 
-WebSpec Graph loads one pinned W3C Webref snapshot into a single Relate file: 54,703 definitions, 7,127 API members, 1,270 interfaces and 61,401 algorithm-to-definition edges across 775 specifications. Paste a pull request link: it reads the definitions the change removes or renames and returns the specifications to review first, weaker candidates and the API members involved, as a checklist. You can also name a definition and open the chain of algorithms for any result. Every hop is a URL. A local explorer page shows the answers as a graph, with clickable paths and the Cypher behind each one.
+WebSpec Graph loads one pinned W3C Webref snapshot into a single Relate file: 54,703 definitions, 7,127 API members, 1,270 interfaces and 61,401 algorithm-to-definition edges across 775 specifications. Paste a pull request link: it reads the existing definitions the change removes, renames or edits and returns the specifications to review first, weaker candidates and the API members involved, as a checklist. You can also name a definition and open the chain of algorithms for any result. Every hop is a URL. A local explorer page shows the answers as a graph, with clickable paths and the Cypher behind each one.
 
 ## Who benefits
 
@@ -16,7 +16,7 @@ Specification editors, browser engineers reviewing a spec change, and test revie
 
 ## Does it work on changes it had not seen?
 
-We wrote down the extraction rules, the test population and the pass mark, committed them, and only then listed the pull requests (WHATWG, January 2022 to July 2024). On the five that removed or renamed definitions, the tool found 10 of 15 linked follow-ups with a median of 5 repositories flagged; a popularity baseline found 3. It passed, on the smallest sample the mark allowed. On seven pull requests that only added or edited text, our fallback guess found 1 of 15, worse than the baseline, so we removed it. Across all thirteen the tool found 11 of 32.
+We wrote down the extraction rules, the test population and the pass mark, committed them, and only then listed the pull requests (WHATWG, January 2022 to July 2024). On the five that removed, renamed or edited a definition's line, the tool found 10 of 15 linked follow-ups with a median of 5 repositories flagged; a popularity baseline found 3. It passed, on the smallest sample the mark allowed. On seven pull requests that touched no definition's line, our fallback guess found 1 of 15, worse than the baseline, so we removed it. Across all thirteen the tool found 11 of 32.
 
 ## And when the definition is known?
 

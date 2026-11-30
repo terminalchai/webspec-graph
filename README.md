@@ -72,11 +72,12 @@ This is the one command that needs the network: it reads the public pull request
 .\.venv\Scripts\python webspec.py review https://github.com/whatwg/fetch/pull/1823
 ```
 
-It reads which definitions the change removes or renames, asks the graph what depends on them and prints a checklist to paste into the pull request. [Fetch #1823](https://github.com/whatwg/fetch/pull/1823) renames one definition; the "Review first" list holds eight specifications, and all eight are ones the pull request links follow-up work in. (It is one of the cases the rules were developed on. See the held-out test below for how they do on unseen changes.)
+It reads which existing definitions the change removes, renames or edits, asks the graph what depends on them and prints a checklist to paste into the pull request. [Fetch #1823](https://github.com/whatwg/fetch/pull/1823) renames one definition; the "Review first" list holds eight specifications, and all eight are ones the pull request links follow-up work in. (It is one of the cases the rules were developed on. See the held-out test below for how they do on unseen changes.)
 
-For the two backtest pull requests with a removed definition shipped as examples, the review runs on the graph taken before the change. Any other pull request runs on the current graph.
+For the four pull requests used in the backtest, the review runs on the graph taken before the change. Any other pull request runs on the current graph.
 
-* If a change removes or renames no definition, the tool says so and gives no list. It shows the definitions near the edits for you to look up.
+* Changing the line that defines a term is enough to count, even if the term survives. Some listed specifications may then need no change: on [HTML #12416](https://github.com/whatwg/html/pull/12416), a mixin rename also rewrites the line defining `focus()`, so specifications that only use `focus()` are listed.
+* If a change touches no definition's line, the tool says so and gives no list. It shows the definitions near the edits for you to look up.
 * The specification is found from the repository (`whatwg/<name>` or `<owner>.github.io/<name>`). Otherwise add `--spec <shortname>`.
 * Sources must be Bikeshed (`.bs`), `.src.html` or HTML's `source`.
 * GitHub allows 60 anonymous requests an hour and a review uses three. Set `GITHUB_TOKEN` for more.
@@ -147,7 +148,7 @@ More commands:
 | `webspec.py replay` | The `moveBefore()` case in full |
 | `webspec.py stats` | What is in the store? |
 | `webspec.py cypher "MATCH (s:Spec) RETURN count(s) AS specs"` | Your own read-only Cypher |
-| `python -m unittest` | 25 tests against the stores, the review rules and the explorer |
+| `python -m unittest` | 27 tests against the stores, the review rules and the explorer |
 | `python find_cases.py` | Repeat the backtest case selection (needs the GitHub CLI) |
 | `python holdout.py` | Repeat the held-out test (needs the GitHub CLI and network) |
 
@@ -187,14 +188,14 @@ The rules for reading a pull request, the pull requests to test them on, and the
 
 | Pull requests | Count | Linked follow-ups found | Baseline | Flagged |
 | --- | ---: | --- | --- | --- |
-| **Removing or renaming a definition** | 5 | **10 of 15** | 3 of 15 | 30, median 5 |
-| Only adding or editing text (surrounding definition guessed) | 7 | 1 of 15 | 2 of 15 | 33, median 0 |
+| **Removing, renaming or editing a definition's line** | 5 | **10 of 15** | 3 of 15 | 30, median 5 |
+| Touching no definition's line (surrounding definition guessed) | 7 | 1 of 15 | 2 of 15 | 33, median 0 |
 | Nothing matched | 1 | 0 of 2 | 0 of 2 | 0 |
 | All | 13 | 11 of 32 | 5 of 32 | 63 |
 
 The baseline flags the same number of repositories, taking those that link most to the changed specification as a whole.
 
-* It passed its mark for changes that remove or rename definitions, on the smallest sample the mark allowed. One in three flagged repositories was a linked follow-up; the others may or may not have needed work.
+* It passed its mark for changes that remove, rename or edit a definition's line, on the smallest sample the mark allowed. One in three flagged repositories was a linked follow-up; the others may or may not have needed work.
 * The guess for other changes did worse than the baseline, so it was removed from the tool.
 * One run was stopped and repeated: the loader could not read Webref's older link files. The rules did not change, and HOLDOUT.md records it.
 
@@ -229,7 +230,7 @@ This is the practical reason every result carries its path. A reviewer can open 
 
 ## Limits
 
-- Pull request review lists specifications only for removed or renamed definitions. Changes that add features have no existing dependency to follow.
+- Pull request review lists specifications only when a change removes, renames or edits the line that defines a term. An edit that leaves the term's meaning alone is still counted. Changes that only add features have no existing dependency to follow.
 - `USES` means an algorithm's steps link to a definition. A link is a mention, not always a call. The backtest shows paths longer than one hop add few real results and many candidates.
 - 90% of algorithm links resolve to a known definition (61,401 of 67,913). The rest point at anchors Webref does not list. Some specifications resolve poorly, for example JSON-LD and CSS Color 4.
 - Algorithms that Webref extracts without an anchor are not in the graph.

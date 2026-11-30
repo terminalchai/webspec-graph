@@ -56,7 +56,7 @@ def answer(open_graph, default_snapshot, path, query):
         return graph.find(db, text, 12) if len(text) >= 2 else []
     if path == "/api/impact":
         target = graph.resolve(db, one("d"))
-        result = graph.impact(db, target["href"], int(one("depth", "3")))
+        result = graph.impact(db, target["href"], one("depth", "3"))
         known = titles(db, {spec["spec"] for spec in result["specs"]})
         for spec in result["specs"]:
             spec["title"] = known.get(spec["spec"], {}).get("title") or spec["spec"]
@@ -66,14 +66,14 @@ def answer(open_graph, default_snapshot, path, query):
         return result
     if path == "/api/why":
         target = graph.resolve(db, one("d"))
-        return graph.why(db, target["href"], one("spec"), int(one("depth", "3")), 3)
+        return graph.why(db, target["href"], one("spec"), one("depth", "3"), 3)
     if path == "/api/checklist":
-        result = graph.changeset(db, query.get("d") or [], int(one("depth", "3")))
+        result = graph.changeset(db, query.get("d") or [], one("depth", "3"))
         if not result["definitions"]:
             raise ValueError("missing parameter: d")
         return {"markdown": webspec.checklist_markdown(result, snapshot)}
     if path == "/api/review":
-        result = pull_request.run(db, pull_request.fetch(one("pr")), None, int(one("depth", "3")), snapshot)
+        result = pull_request.run(db, pull_request.fetch(one("pr")), None, one("depth", "3"), snapshot)
         result["markdown"] = webspec.review_markdown(result, snapshot)
         known = titles(db, {spec["spec"] for spec in result["specs"]})
         for spec in result["specs"]:

@@ -80,6 +80,12 @@ def review_markdown(result, snapshot):
     return "\n".join(out)
 
 
+def count(text):
+    if not text.isdigit():
+        raise argparse.ArgumentTypeError("must be a whole number, 0 or more")
+    return int(text)
+
+
 def main(argv=None):
     try:
         return run(argv)
@@ -111,7 +117,7 @@ def run(argv=None):
         if name == "why":
             command.add_argument("spec")
         command.add_argument("--depth", type=int, default=3)
-        command.add_argument("--limit", type=int, default=15 if name == "impact" else 3)
+        command.add_argument("--limit", type=count, default=15 if name == "impact" else 3)
         command.add_argument("--json", action="store_true")
     command = add("checklist", "Markdown review checklist for one or more changed definitions")
     command.add_argument("definitions", nargs="+", metavar="definition", help="spec#id or a full URL")
@@ -195,6 +201,8 @@ def run(argv=None):
             print(f"{len(rows)} row(s)" + ("; first 50 shown" if len(rows) > 50 else ""))
         elif args.command == "find":
             rows = graph.find(db, args.text)
+            if not rows:
+                print("No definition matches.")
             for row in rows:
                 print(f"{row['spec']}#{row['href'].partition('#')[2]:<44} {row['type']:<12} {row['text']}")
             return 0 if rows else 1

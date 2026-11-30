@@ -25,7 +25,7 @@ below are unchanged. Partial output from the broken run (all zero) had been seen
 
 What this means:
 
-* When a pull request removes or renames definitions, the tool did far better than the baseline. 10 of the 30
+* When a pull request removes, renames or edits a definition's line, the tool did far better than the baseline. 10 of the 30
   repositories it flagged were linked follow-ups.
 * The enclosing guess did worse than the baseline. It was removed from the tool after this test: such pull requests
   now get no list, only the nearby definitions.

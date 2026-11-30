@@ -80,6 +80,9 @@ def specs_of(db, owner, repo):
 
 def run(db, pull, spec=None, depth=3, snapshot="current"):
     """Review one fetched pull request against an open store."""
+    depth = graph.check_depth(depth)
+    if spec:
+        graph.require_spec(db, spec)
     specs = [spec] if spec else specs_of(db, pull["owner"], pull["repo"])
     if not specs:
         raise LookupError(f"No specification in this snapshot matches {pull['owner']}/{pull['repo']}. "
@@ -92,8 +95,8 @@ def run(db, pull, spec=None, depth=3, snapshot="current"):
         # The held-out test (HOLDOUT.md) showed this guess finds almost nothing, so no list is built from it.
         known = {d["href"]: d for d in definitions}
         nearby, hrefs = [known[href] for href in hrefs], []
-        notes.append("No existing definition was removed or renamed, so there is no list. In our test, guessing from "
-                     "the surrounding definitions found 1 of 15 follow-ups.")
+        notes.append("No line defining an existing term was removed or edited, so there is no list. In our test, "
+                     "guessing from the surrounding definitions found 1 of 15 follow-ups.")
     if rule == "none":
         notes.append("No definition in this snapshot could be matched to the change. It may only add new text.")
     if snapshot != "current":

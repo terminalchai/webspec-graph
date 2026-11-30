@@ -245,11 +245,19 @@ def open_store(snapshot="current"):
     return relate.connect(str(store), read_only=True)
 
 
-def _depth(depth):
-    depth = int(depth)
+def check_depth(depth):
+    try:
+        depth = int(depth)
+    except ValueError:
+        depth = 0
     if not 1 <= depth <= MAX_DEPTH:
         raise ValueError(f"depth must be between 1 and {MAX_DEPTH}")
     return depth
+
+
+def require_spec(db, name):
+    if not db.execute("MATCH (s:Spec {name:$name}) RETURN s.name AS name", {"name": name}).data():
+        raise LookupError(f"No specification called {name!r} in this snapshot. Use its short name, such as html.")
 
 
 def find(db, text, limit=20):
@@ -276,7 +284,7 @@ def resolve(db, reference):
 
 def impact(db, href, depth=3):
     """Everything that depends on one definition: specs, algorithms and exposed API members."""
-    depth = _depth(depth)
+    depth = check_depth(depth)
     algorithms = db.execute(f"""
         MATCH p=(d:Dfn {{href:$h}})<-[:USES*1..{depth}]-(a:Dfn)
         RETURN a.href AS href, a.spec AS spec, a.text AS text, min(length(p)) AS hops
@@ -331,13 +339,14 @@ def changeset(db, references, depth=3):
         entry["url"] = details.get(entry["spec"], {}).get("url") or ""
     ranked = sorted(specs.values(), key=lambda s: (s["tier"], not s["direct"],
                                                    -sum(p["algorithms"] for p in s["paths"]), s["spec"]))
-    return {"definitions": targets, "depth": _depth(depth), "specs": ranked,
+    return {"definitions": targets, "depth": check_depth(depth), "specs": ranked,
             "apis": [apis[key] for key in sorted(apis, key=lambda k: (apis[k]["hops"], k))]}
 
 
 def why(db, href, spec, depth=3, limit=3):
     """Shortest dependency paths from algorithms in one spec to the definition."""
-    depth = _depth(depth)
+    depth = check_depth(depth)
+    require_spec(db, spec)
     return db.execute(f"""
         MATCH p=(d:Dfn {{href:$h}})<-[:USES*1..{depth}]-(a:Dfn {{spec:$spec}})
         RETURN [n IN nodes(p) | n.href] AS chain, [n IN nodes(p) | n.text] AS names, length(p) AS hops
