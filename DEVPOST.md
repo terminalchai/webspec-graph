@@ -32,4 +32,4 @@ Embedded Python library, single-file persistent store, indexes, parameterized Cy
 
 ## Tools and disclosure
 
-Python and relate-db 1.4.0. Data from W3C Webref (MIT). Codex wrote the first prototype with design feedback from Antigravity. Claude Code wrote the current loader, queries, pull request review, tests, explorer and held-out test, and scripted and rendered the demo video. Grok assisted with contest research. The running application uses no AI model and needs no API key.
+Python and relate-db 1.4.0. Data from W3C Webref (MIT). Codex wrote the first prototype with design feedback from Antigravity. Claude Code wrote the current loader, queries, pull request review, tests, explorer and held-out test, and scripted and rendered the demo video. The video's narration is an AI voice from ElevenLabs, and its music and sound effects are synthesised with ffmpeg. Grok assisted with contest research. The running application uses no AI model and needs no API key.
