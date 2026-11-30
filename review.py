@@ -73,19 +73,41 @@ def enclosing_definitions(lines, change):
     return found
 
 
-def match(found, definitions):
-    """Map source definitions to graph definitions (dicts with href, id, text) of the changed specification."""
+def match_each(found, definitions):
+    """Pair source definitions with graph definitions (dicts with href, id, text) of the changed specification."""
     by_id = {d["id"]: d["href"] for d in definitions if d["id"]}
     by_text = {}
     for d in definitions:
         by_text.setdefault(d["text"].lower(), set()).add(d["href"])
-    matched = set()
     for identifier, text in found:
         if identifier in by_id:
-            matched.add(by_id[identifier])
+            yield identifier, text, by_id[identifier]
         elif text and len(by_text.get(text.lower(), ())) == 1:
-            matched.update(by_text[text.lower()])
-    return matched
+            yield identifier, text, next(iter(by_text[text.lower()]))
+
+
+def match(found, definitions):
+    return {href for _, _, href in match_each(found, definitions)}
+
+
+def kinds(diff, old_source, definitions):
+    """Label each definition the removed rule finds: "changed" (removed or renamed) or "edited".
+
+    "edited" means the added lines define the same term again, with the same id if it had one, so
+    links to it keep working. This only labels results. It does not change which definitions are found.
+    """
+    added = "\n".join(line[1:] for line in diff.split("\n") if line.startswith("+") and not line.startswith("+++"))
+    again = [_dfn(m.group(1), m.group(2)) for m in DFN.finditer(added)]
+    ids = {identifier for identifier, _ in again if identifier}
+    texts = {text.lower() for _, text in again if text}
+    found = {}
+    for change in changed_positions(diff):
+        lines = old_source(change["path"]).split("\n")
+        for identifier, text, href in match_each(removed_definitions(lines, change), definitions):
+            kept = text.lower() in texts and (not identifier or identifier in ids)
+            if found.get(href) != "changed":
+                found[href] = "edited" if kept else "changed"
+    return found
 
 
 def extract(diff, old_source, definitions):

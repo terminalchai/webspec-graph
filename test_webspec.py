@@ -175,6 +175,15 @@ class ExplorerTests(unittest.TestCase):
         status, body = self.get("/api/checklist?d=dom%23concept-node-remove-ext&d=dom%23concept-node-insert-ext")
         self.assertIn("### Review first (2)", json.loads(body)["markdown"])
 
+    def test_query_console_reads_and_cannot_write(self):
+        import json
+        status, body = self.get("/api/cypher?q=MATCH%20(s%3ASpec)%20RETURN%20count(s)%20AS%20specs")
+        self.assertEqual((status, json.loads(body)["rows"]), (200, [{"specs": 775}]))
+        self.assertEqual(self.get("/api/cypher?q=CREATE%20(%3AX)")[0], 400)
+        status, body = self.get("/api/review?pr=whatwg%2Ffetch%231823")
+        review = json.loads(body)
+        self.assertEqual((status, review["offline"], review["snapshot"]), (200, True, "2025-05-08"))
+
     def test_bad_input_is_an_error_not_a_crash(self):
         self.assertEqual(self.get("/api/impact?d=dom%23no-such-definition")[0], 404)
         self.assertEqual(self.get("/api/impact?d=dom%23concept-node-remove-ext&depth=99")[0], 400)
@@ -251,7 +260,7 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual([s["spec"] for s in result["specs"] if s["direct"]], ["html", "fullscreen"])
         self.assertIn(("ChildNode", "remove"), {(a["interface"], a["member"]) for a in result["apis"]})
         text = webspec.review_markdown(result, "current")
-        self.assertIn("removed rule: 1", text)
+        self.assertIn("1 removed or renamed, 0 edited but kept", text)
         self.assertIn("ChildNode.remove", text)
 
     def test_review_gives_no_list_when_nothing_is_removed(self):
@@ -285,6 +294,21 @@ class ReviewTests(unittest.TestCase):
                 (ed / "links" / f"{name}.json").write_text(json.dumps({"links": links}))
             self.assertEqual(graph.parse(ed)["links"], [("mid", "https://a/#y"), ("new", "https://a/#z"),
                                                         ("old", "https://a/#x")])
+
+    def test_shipped_example_reviews_offline_and_labels_edits(self):
+        import pull_request
+        import review
+        pull = pull_request.fetch("https://github.com/whatwg/fetch/pull/1823")
+        self.assertTrue(pull["offline"])
+        db = graph.open_store("2025-05-08")
+        self.addCleanup(db.close)
+        result = pull_request.run(db, pull, snapshot="2025-05-08")
+        self.assertEqual([(d["id"] if "id" in d else d["href"].split("#")[1], d["kind"]) for d in result["definitions"]],
+                         [("concept-request-window", "changed")])
+        self.assertEqual(len([s for s in result["specs"] if s["tier"] == 1]), 8)
+        kept = HEAD + "@@ -1 +1 @@\n-<dfn id=a>alpha</dfn> old\n+<dfn id=a>alpha</dfn> new\n"
+        self.assertEqual(review.kinds(kept, lambda path: "<dfn id=a>alpha</dfn> old\n", self.DEFINITIONS),
+                         {"h#a": "edited"})
 
     def test_review_rejects_an_unknown_specification(self):
         import pull_request

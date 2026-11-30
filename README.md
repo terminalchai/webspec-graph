@@ -66,7 +66,7 @@ On macOS or Linux use `python3` and `.venv/bin/python`.
 
 ### Review a pull request
 
-This is the one command that needs the network: it reads the public pull request from GitHub.
+The four pull requests from the backtest are saved in `examples/`, so this runs offline. Any other pull request is read from GitHub.
 
 ```powershell
 .\.venv\Scripts\python webspec.py review https://github.com/whatwg/fetch/pull/1823
@@ -74,13 +74,13 @@ This is the one command that needs the network: it reads the public pull request
 
 It reads which existing definitions the change removes, renames or edits, asks the graph what depends on them and prints a checklist to paste into the pull request. [Fetch #1823](https://github.com/whatwg/fetch/pull/1823) renames one definition; the "Review first" list holds eight specifications, and all eight are ones the pull request links follow-up work in. (It is one of the cases the rules were developed on. See the held-out test below for how they do on unseen changes.)
 
-For the four pull requests used in the backtest, the review runs on the graph taken before the change. Any other pull request runs on the current graph.
+For those four, the review runs on the graph taken before the change. Any other pull request runs on the current graph, so it works best on open pull requests: once a change is merged, the definitions it renamed may no longer be there.
 
-* Changing the line that defines a term is enough to count, even if the term survives. Some listed specifications may then need no change: on [HTML #12416](https://github.com/whatwg/html/pull/12416), a mixin rename also rewrites the line defining `focus()`, so specifications that only use `focus()` are listed.
+* Changing the line that defines a term is enough to count. Where the added lines define the same term again, it is labelled "edited but kept", and specifications that only reach such terms are listed last as probably unaffected. The label is a rough guide: on [HTML #12416](https://github.com/whatwg/html/pull/12416) it moves one of three unneeded specifications out of "Review first".
 * If a change touches no definition's line, the tool says so and gives no list. It shows the definitions near the edits for you to look up.
 * The specification is found from the repository (`whatwg/<name>` or `<owner>.github.io/<name>`). Otherwise add `--spec <shortname>`.
 * Sources must be Bikeshed (`.bs`), `.src.html` or HTML's `source`.
-* GitHub allows 60 anonymous requests an hour and a review uses three. Set `GITHUB_TOKEN` for more.
+* For pull requests that are not saved examples, GitHub allows 60 anonymous requests an hour and a review uses three. Set `GITHUB_TOKEN` for more.
 
 ### The visual explorer
 
@@ -90,7 +90,7 @@ For the four pull requests used in the backtest, the review runs on the graph ta
 .\.venv\Scripts\python webspec.py serve
 ```
 
-It opens `http://127.0.0.1:8765/` in your browser. Paste a pull request link, or search for a definition or pick an example, click a specification to see its paths, and open "Cypher behind this" to see the query Relate ran. It uses only the Python standard library, listens on your own machine only, and opens the stores read-only. Only a pull request review reaches out to GitHub.
+It opens `http://127.0.0.1:8765/` in your browser. Paste a pull request link, or search for a definition or pick an example, click a specification to see its paths, and open "Cypher behind this" to see the query Relate ran. At the bottom, "Ask the graph yourself" runs your own Cypher against the store, with four starter queries. It uses only the Python standard library, listens on your own machine only, and opens the stores read-only. Only a pull request review reaches out to GitHub.
 
 Expected first lines:
 
@@ -148,9 +148,10 @@ More commands:
 | `webspec.py replay` | The `moveBefore()` case in full |
 | `webspec.py stats` | What is in the store? |
 | `webspec.py cypher "MATCH (s:Spec) RETURN count(s) AS specs"` | Your own read-only Cypher |
-| `python -m unittest` | 27 tests against the stores, the review rules and the explorer |
+| `python -m unittest` | 29 tests against the stores, the review rules and the explorer |
 | `python find_cases.py` | Repeat the backtest case selection (needs the GitHub CLI) |
 | `python holdout.py` | Repeat the held-out test (needs the GitHub CLI and network) |
+| `python make_examples.py` | Save the example pull requests again (needs the GitHub CLI) |
 
 Add `--json` to `impact`, `why`, `checklist` and `backtest` for machine-readable output.
 
@@ -237,6 +238,16 @@ This is the practical reason every result carries its path. A reviewer can open 
 - The graph describes specification text. Browser implementations, feature flags and runtime behaviour are separate questions.
 - The direct-link lookup is not new (see Related work). The backtest's "direct links" column shows what that existing information can find; the longer paths are what this graph adds, and they add little recall.
 
+## For judges: where each criterion shows up
+
+| Criterion | Where to look |
+| --- | --- |
+| Relate and connected context | One embedded Relate file per snapshot, five in all. Six relationship types join specifications, definitions, algorithms, API members and interfaces. Every answer is a Cypher query you can open in the explorer, including variable-length paths, and you can run your own |
+| Functionality and completeness | `webspec.py serve`, then click a saved example: it works offline. 29 tests run on Windows, Linux and macOS |
+| Usefulness | Review of a real pull request, with a checklist to paste. Measured on changes the rules had not seen, misses included |
+| Documentation and reproducibility | This README follows the hackathon template. The stores ship in the repository and rebuild from pinned sources. The case selection and the held-out test can be repeated |
+| Creativity | A graph of the web's own rulebooks, tested against their history |
+
 ## Related work
 
 | Project | What it offers | How this differs |
@@ -251,5 +262,5 @@ These descriptions come from each project's own pages, read on 2026-11-30.
 ## Credits and disclosure
 
 - **Relate capabilities used:** embedded Python library, single-file persistent store, indexes, parameterized Cypher, variable-length path queries, read-only connections.
-- **Third-party data:** extracts generated by [W3C Webref](https://github.com/w3c/webref) and Reffy from public specifications. The Webref MIT notice is in `WEBREF-LICENSE`. The stores hold definition names, ids and URLs, not specification prose.
+- **Third-party data:** extracts generated by [W3C Webref](https://github.com/w3c/webref) and Reffy from public specifications. The Webref MIT notice is in `WEBREF-LICENSE`. The stores hold definition names, ids and URLs, not specification prose. `examples/` holds the diffs of four WHATWG pull requests and the source lines around them; WHATWG standards are licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), copyright WHATWG (Apple, Google, Mozilla, Microsoft).
 - **AI tools:** Codex wrote the first prototype with design feedback from Antigravity. Claude Code wrote the current graph loader, queries, pull request review, explorer and tests, and scripted and rendered the demo video. Grok assisted with contest research. The running application uses no AI model and needs no API key.

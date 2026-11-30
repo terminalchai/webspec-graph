@@ -72,6 +72,9 @@ def answer(open_graph, default_snapshot, path, query):
         if not result["definitions"]:
             raise ValueError("missing parameter: d")
         return {"markdown": webspec.checklist_markdown(result, snapshot)}
+    if path == "/api/cypher":
+        rows = db.execute(one("q")).data()
+        return {"total": len(rows), "rows": rows[:50]}
     if path == "/api/review":
         result = pull_request.run(db, pull_request.fetch(one("pr")), None, one("depth", "3"), snapshot)
         result["markdown"] = webspec.review_markdown(result, snapshot)
@@ -111,7 +114,7 @@ def make_server(snapshot="current", port=8765):
                 status = 200
             except (LookupError, ValueError, OSError, graph.relate.Error) as error:
                 body, status = {"error": str(error)}, 404 if isinstance(error, LookupError) else 400
-            self.send(status, json.dumps(body).encode("utf-8"), "application/json; charset=utf-8")
+            self.send(status, json.dumps(body, default=str).encode("utf-8"), "application/json; charset=utf-8")
 
         def log_message(self, *args):
             pass

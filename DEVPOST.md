@@ -8,7 +8,7 @@ Paste a web specification pull request and see which other specifications to che
 
 Web standards are hundreds of documents that depend on each other. When an editor changes a definition in DOM, Fetch or Web IDL, other specifications may have to follow. W3C Webref (`backrefs`) and Webdex already show which specifications link to a single term. WebSpec Graph answers for a whole pull request.
 
-WebSpec Graph loads one pinned W3C Webref snapshot into a single Relate file: 54,703 definitions, 7,127 API members, 1,270 interfaces and 61,401 algorithm-to-definition edges across 775 specifications. Paste a pull request link: it reads the existing definitions the change removes, renames or edits and returns the specifications to review first, weaker candidates and the API members involved, as a checklist. You can also name a definition and open the chain of algorithms for any result. Every hop is a URL. A local explorer page shows the answers as a graph, with clickable paths and the Cypher behind each one.
+WebSpec Graph loads one pinned W3C Webref snapshot into a single Relate file: 54,703 definitions, 7,127 API members, 1,270 interfaces and 61,401 algorithm-to-definition edges across 775 specifications. Paste a pull request link: it reads the existing definitions the change removes, renames or edits and returns the specifications to review first, weaker candidates and the API members involved, as a checklist. You can also name a definition and open the chain of algorithms for any result. Every hop is a URL. A local explorer page shows the answers as a graph, with clickable paths, the Cypher behind each one and a console for your own queries. Four saved pull requests work offline.
 
 ## Who benefits
 

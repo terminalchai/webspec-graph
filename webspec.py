@@ -46,6 +46,7 @@ def checklist_markdown(result, snapshot):
 
     first = [line(spec) for spec in result["specs"] if spec["tier"] == 1]
     weaker = [line(spec) for spec in result["specs"] if spec["tier"] == 2]
+    kept = [line(spec) for spec in result["specs"] if spec["tier"] == 3]
     out = ["## Specifications to check", "",
            "Changed: " + ", ".join(f"[`{short[t['href']]}`]({t['href']})" for t in result["definitions"]), "",
            f"Source: Webref snapshot `{snapshot}` at commit `{graph.SNAPSHOTS[snapshot][:10]}`, "
@@ -54,6 +55,9 @@ def checklist_markdown(result, snapshot):
     if weaker:
         out += ["", f"<details><summary>Weaker candidates ({len(weaker)}), reached only through longer "
                     "algorithm paths</summary>", "", *weaker, "", "</details>"]
+    if kept:
+        out += ["", f"<details><summary>Probably unaffected ({len(kept)}): they only reach definitions that were "
+                    "edited but keep their name</summary>", "", *kept, "", "</details>"]
     return "\n".join(out)
 
 
@@ -68,7 +72,9 @@ def review_markdown(result, snapshot):
             nearby = ["", "Definitions near the edits, to look up yourself:", "", *nearby]
         return "\n".join(["## Specifications to check", "", *head, "", "Nothing to list.", *nearby])
     body = checklist_markdown(result, snapshot).split("\n")
-    head.append(f"\nDefinitions read from the change by the {result['rule']} rule: {len(result['definitions'])}.")
+    edited = sum(1 for d in result["definitions"] if d.get("kind") == "edited")
+    head.append(f"\nDefinitions read from the change: {len(result['definitions']) - edited} removed or renamed, "
+                f"{edited} edited but kept.")
     out = [body[0], "", *head, "", *body[2:]]
     if result["apis"]:
         out += ["", f"<details><summary>APIs that reach the changed definitions ({len(result['apis'])})</summary>", ""]

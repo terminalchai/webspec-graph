@@ -41,17 +41,42 @@ def _get(url, accept="application/vnd.github+json"):
         raise ValueError(f"Could not reach GitHub: {error.reason}") from error
 
 
+def example(owner, repo, number):
+    """A pull request shipped with the repository, so the examples work offline (see make_examples.py)."""
+    path = graph.ROOT / "examples" / f"{owner}-{repo}-{number}.json".lower()
+    if not path.exists():
+        return None
+    saved = json.loads(path.read_text(encoding="utf-8"))
+
+    def source(name):
+        kept = saved["lines"].get(name, {})
+        lines = [""] * max(map(int, kept), default=0)
+        for number_, line in kept.items():
+            lines[int(number_) - 1] = line
+        return "\n".join(lines)
+
+    return {"owner": owner, "repo": repo, "number": number, "title": saved["title"], "url": saved["url"],
+            "merged": saved["merged"], "diff": saved["diff"], "source": source, "offline": True}
+
+
 def fetch(text):
     """Return what a review needs from a public pull request."""
     owner, repo, number = parse_url(text)
+    saved = example(owner, repo, number)
+    if saved:
+        return saved
     base = f"{API}{owner}/{repo}"
     pull = json.loads(_get(f"{base}/pulls/{number}"))
     compare = json.loads(_get(f"{base}/compare/{pull['base']['sha']}...{pull['head']['sha']}?per_page=1"))
     merge_base = compare["merge_base_commit"]["sha"]
 
+    files = {}
+
     def source(path):
-        return _get(f"https://raw.githubusercontent.com/{owner}/{repo}/{merge_base}/{urllib.parse.quote(path)}",
-                    "text/plain")
+        if path not in files:
+            files[path] = _get(
+                f"https://raw.githubusercontent.com/{owner}/{repo}/{merge_base}/{urllib.parse.quote(path)}", "text/plain")
+        return files[path]
 
     return {"owner": owner, "repo": repo, "number": number, "title": pull["title"], "url": pull["html_url"],
             "merged": bool(pull.get("merged_at")), "diff": _get(f"{base}/pulls/{number}", "application/vnd.github.diff"),
@@ -105,6 +130,18 @@ def run(db, pull, spec=None, depth=3, snapshot="current"):
         notes.append("This pull request is already merged, so the current graph shows what depends on it now, "
                      "after any follow-up work.")
     result = graph.changeset(db, hrefs, depth) if hrefs else {"definitions": [], "depth": depth, "specs": [], "apis": []}
+    labels = review.kinds(pull["diff"], pull["source"], definitions) if hrefs else {}
+    for definition in result["definitions"]:
+        definition["kind"] = labels.get(definition["href"], "changed")
+    for entry in result["specs"]:
+        reached = set(entry["direct"]) | {p["definition"] for p in entry["paths"]}
+        if all(labels.get(href) == "edited" for href in reached):
+            entry["tier"] = 3  # only reaches terms that are edited but kept
+    result["specs"].sort(key=lambda entry: entry["tier"])
+    if any(entry["tier"] == 3 for entry in result["specs"]):
+        notes.append("Some definitions are edited but keep their name, so links to them still work. Specifications "
+                     "that only reach those are listed last.")
     result.update({"pull_request": {k: pull[k] for k in ("owner", "repo", "number", "title", "url")},
-                   "rule": rule, "notes": notes, "nearby": nearby, "snapshot": snapshot})
+                   "rule": rule, "notes": notes, "nearby": nearby, "snapshot": snapshot,
+                   "offline": bool(pull.get("offline"))})
     return result

@@ -5,98 +5,192 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WebSpec Graph</title>
 <style>
-:root { --bg:#f6f8fa; --panel:#ffffff; --line:#d5dde5; --text:#17212b; --muted:#5b6b7a; --first:#0b6bcb; --weak:#8a97a5;
-        --target:#b45309; --code:#eef2f6; }
+:root {
+  --bg:#f4f1ea; --panel:#fffdf8; --raised:#ffffff; --line:#ddd6c8; --text:#1b2330; --muted:#5d6675;
+  --first:#0a62c4; --first-soft:#e3eefb; --weak:#8a93a1; --target:#b4530a; --target-soft:#fbeedd;
+  --ok:#1a7a4c; --code:#f0ece2; --shadow:0 1px 2px rgba(27,35,48,.06), 0 8px 24px rgba(27,35,48,.06);
+  --mono:ui-monospace, "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+}
 @media (prefers-color-scheme: dark) {
-  :root { --bg:#0f1720; --panel:#15202b; --line:#2a3a4a; --text:#e6edf3; --muted:#9fb0c0; --first:#6cc4ff; --weak:#7d8c9b;
-          --target:#ffcf70; --code:#0a1017; }
+  :root { --bg:#0c1219; --panel:#121b25; --raised:#17222e; --line:#263545; --text:#e8edf2; --muted:#93a3b3;
+          --first:#6cc4ff; --first-soft:#12314a; --weak:#748494; --target:#ffc46b; --target-soft:#3a2c14;
+          --ok:#6fdca4; --code:#0a1017; --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.25); }
 }
 * { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 "Segoe UI", system-ui, sans-serif; }
-main { max-width:1180px; margin:0 auto; padding:24px 16px 64px; }
-h1 { font-size:26px; margin:0; }
-h2 { font-size:17px; margin:0 0 10px; }
-a { color:var(--first); }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; }
+a { color:var(--first); text-underline-offset:3px; }
+:focus-visible { outline:2px solid var(--first); outline-offset:2px; border-radius:6px; }
+[hidden] { display:none !important; }
+
+.bar { position:sticky; top:0; z-index:5; background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(10px);
+       border-bottom:1px solid var(--line); }
+.bar > div { max-width:1180px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:17px; letter-spacing:-.01em; margin-right:auto; }
+.brand svg { width:26px; height:26px; }
+.pill { font:12px/1 var(--mono); padding:6px 9px; border:1px solid var(--line); border-radius:999px; color:var(--muted);
+        text-decoration:none; white-space:nowrap; }
+a.pill:hover { border-color:var(--first); color:var(--first); }
+
+main { max-width:1180px; margin:0 auto; padding:0 16px 72px; }
+.hero { padding:44px 0 8px; }
+.eyebrow { font:12px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--target); }
+h1 { font-size:clamp(30px, 4.6vw, 46px); line-height:1.08; letter-spacing:-.025em; margin:14px 0 10px; max-width:17em; }
+.lede { font-size:18px; color:var(--muted); max-width:44em; margin:0; }
+h2 { font-size:16px; margin:0 0 10px; letter-spacing:-.005em; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+h3.section { font:12px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:44px 0 0;
+             display:flex; align-items:center; gap:12px; }
+h3.section::after { content:""; flex:1; height:1px; background:var(--line); }
 .muted { color:var(--muted); font-size:14px; }
-.panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; margin-top:16px; }
-input[type=search] { width:100%; padding:12px 14px; font:inherit; color:inherit; background:var(--panel);
-                     border:1px solid var(--line); border-radius:8px; }
-button { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:8px;
-         padding:6px 12px; cursor:pointer; }
+
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:16px;
+         box-shadow:var(--shadow); }
+.panel.lead { border-color:color-mix(in srgb, var(--first) 45%, var(--line)); }
+label.field { display:block; font-weight:600; margin-bottom:8px; }
+input[type=search], textarea.query { width:100%; padding:13px 14px; font:inherit; color:inherit; background:var(--raised);
+       border:1px solid var(--line); border-radius:10px; }
+input[type=search]:focus, textarea.query:focus { outline:none; border-color:var(--first); box-shadow:0 0 0 3px var(--first-soft); }
+button { font:inherit; color:inherit; background:var(--raised); border:1px solid var(--line); border-radius:10px;
+         padding:7px 13px; cursor:pointer; transition:border-color .15s, background .15s, transform .05s; }
 button:hover, .row:hover { border-color:var(--first); }
+button:active { transform:translateY(1px); }
+button.primary { background:var(--first); border-color:var(--first); color:var(--bg); font-weight:700; padding:12px 22px; }
+button.primary:hover { filter:brightness(1.08); }
+button:disabled { opacity:.6; cursor:progress; }
+.inline { display:flex; gap:8px; }
+.inline > input { flex:1; min-width:0; }
 .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-#results button { display:block; width:100%; text-align:left; margin-top:6px; }
+.chips button { font-size:14px; border-radius:999px; }
+.hint { margin:12px 0 0; }
+
+.stats { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-top:16px; }
+.stat { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+.stat b { display:block; font:700 26px/1.1 var(--mono); letter-spacing:-.02em; }
+.stat span { color:var(--muted); font-size:13px; }
+.schema { font:13px/1.9 var(--mono); color:var(--muted); margin:12px 0 0; overflow-wrap:anywhere; }
+.schema b { color:var(--text); font-weight:600; } .schema i { color:var(--first); font-style:normal; }
+@media (max-width:760px) { .stats { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+
+.callout { border-left:3px solid var(--target); background:var(--target-soft); border-radius:0 10px 10px 0; padding:9px 12px; margin:10px 0 0; }
+#error { border-left-color:#d1242f; margin-top:16px; } #error:empty { display:none; }
+.badge { font:11px/1 var(--mono); padding:4px 7px; border-radius:999px; border:1px solid currentColor; white-space:nowrap; }
+.badge.changed { color:var(--target); } .badge.edited { color:var(--muted); } .badge.offline { color:var(--ok); }
 .grid { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:16px; }
 @media (max-width:860px) { .grid { grid-template-columns:1fr; } }
+.count { font:12px/1 var(--mono); color:var(--muted); background:var(--code); border-radius:999px; padding:4px 8px; }
+.dot { width:9px; height:9px; border-radius:50%; display:inline-block; background:var(--first); }
+.dot.weak { background:var(--weak); } .dot.kept { background:transparent; border:1.5px solid var(--weak); }
+.row { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; text-align:left; margin-top:6px;
+       border:1px solid var(--line); border-radius:10px; padding:9px 11px; background:transparent; }
+.row.on { border-color:var(--first); box-shadow:inset 3px 0 0 var(--first); background:var(--first-soft); }
+.tag { color:var(--muted); font-size:13px; text-align:right; }
+#results button { display:flex; justify-content:space-between; gap:12px; width:100%; text-align:left; margin-top:6px; }
+
 svg { width:100%; height:auto; display:block; }
 svg text { fill:var(--text); font-size:12px; }
-svg .spec { cursor:pointer; }
-.row { display:flex; justify-content:space-between; gap:12px; width:100%; text-align:left; margin-top:6px;
-       border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:transparent; }
-.row.on { border-color:var(--first); box-shadow:inset 3px 0 0 var(--first); }
-.tag { color:var(--muted); font-size:13px; white-space:nowrap; }
+svg .spec { cursor:pointer; } svg .spec:hover circle { stroke:var(--text); stroke-width:2; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:var(--muted); margin-top:6px; }
+.legend span { display:inline-flex; align-items:center; gap:6px; }
+.legend i { width:22px; border-top:2px solid var(--first); } .legend i.dash { border-top-style:dashed; }
 .paths { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }
-.hop { border:1px solid var(--line); border-radius:8px; padding:8px 10px; overflow-wrap:anywhere; }
-.hop.end { border-color:var(--target); }
+.hop { border:1px solid var(--line); border-radius:10px; padding:9px 11px; overflow-wrap:anywhere; background:var(--raised); }
+.hop.end { border-color:var(--target); background:var(--target-soft); }
 .wide { grid-column:1 / -1; margin:0; }
-.inline { display:flex; gap:8px; margin-top:4px; }
-.spaced { display:block; margin-top:24px; }
-.uses { text-align:center; color:var(--muted); font:12px Consolas, monospace; padding:2px 0; }
-pre, textarea { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:12px; color:inherit;
-                font:13px/1.5 Consolas, monospace; white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 0; }
+.uses { text-align:center; color:var(--muted); font:12px var(--mono); padding:3px 0; }
+pre, textarea { background:var(--code); border:1px solid var(--line); border-radius:10px; padding:12px; color:inherit;
+                font:13px/1.55 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 0; }
 textarea { width:100%; min-height:220px; resize:vertical; }
-ul.plain { list-style:none; margin:0; padding:0; }
-ul.plain li { padding:4px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
-[hidden] { display:none !important; }
+textarea.query { min-height:92px; font:14px/1.5 var(--mono); }
+details > summary { cursor:pointer; margin-top:12px; }
+ul.plain { list-style:none; margin:0; padding:0; columns:2 320px; column-gap:28px; }
+ul.plain li { padding:5px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; break-inside:avoid; }
+.table { overflow:auto; margin-top:12px; border:1px solid var(--line); border-radius:10px; }
+table { border-collapse:collapse; width:100%; font:13px/1.45 var(--mono); }
+th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; }
+th { background:var(--code); position:sticky; top:0; }
+.skeleton { height:14px; border-radius:7px; margin-top:12px; background:linear-gradient(90deg, var(--line), var(--code), var(--line));
+            background-size:200% 100%; animation:shimmer 1.2s linear infinite; }
+@keyframes shimmer { to { background-position:-200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation:none; } html { scroll-behavior:auto; } }
+footer { margin-top:56px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:14px; }
 </style>
 </head>
 <body>
+<div class="bar"><div>
+  <span class="brand">
+    <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 13L5 6M13 13l9-5M13 13l-2 9" stroke="currentColor" stroke-width="1.6" opacity=".55"/>
+      <circle cx="13" cy="13" r="4.2" fill="var(--target)"/><circle cx="5" cy="6" r="2.6" fill="var(--first)"/>
+      <circle cx="22" cy="8" r="2.6" fill="var(--first)"/><circle cx="11" cy="22" r="2.6" fill="var(--weak)"/></svg>
+    WebSpec Graph</span>
+  <span class="pill" id="snapshotPill">loading</span>
+  <span class="pill">embedded Relate · read-only</span>
+  <a class="pill" href="https://github.com/terminalchai/webspec-graph" target="_blank" rel="noopener">GitHub</a>
+</div></div>
 <main>
-  <h1>WebSpec Graph</h1>
-  <p class="muted" id="info">Loading the store…</p>
+  <section class="hero">
+    <div class="eyebrow">Change review for web standards</div>
+    <h1>Paste a specification change. See which other specifications to check.</h1>
+    <p class="lede">Web standards are hundreds of documents that call into each other. This reads what a pull request removes,
+      renames or edits, and follows the graph to everything that depends on it.</p>
+  </section>
 
-  <form id="reviewForm" class="panel">
-    <label class="muted" for="pr">Review a specification pull request: paste its link (needs network)</label>
+  <form id="reviewForm" class="panel lead">
+    <label class="field" for="pr">Pull request link</label>
     <div class="inline">
       <input id="pr" type="search" placeholder="https://github.com/whatwg/fetch/pull/1823" autocomplete="off">
-      <button id="reviewButton">Review</button>
+      <button id="reviewButton" class="primary">Review</button>
     </div>
-    <div class="chips"><button type="button" class="example" data-pr="https://github.com/whatwg/fetch/pull/1823">Example: Fetch #1823</button>
-      <button type="button" class="example" data-pr="https://github.com/whatwg/webidl/pull/1465">Example: Web IDL #1465</button></div>
+    <div class="chips" aria-label="Saved examples">
+      <button type="button" class="example" data-pr="https://github.com/whatwg/fetch/pull/1823">Fetch #1823 · a rename</button>
+      <button type="button" class="example" data-pr="https://github.com/whatwg/webidl/pull/1465">Web IDL #1465 · an error type changes</button>
+      <button type="button" class="example" data-pr="https://github.com/whatwg/html/pull/12416">HTML #12416 · renames and edits</button>
+      <button type="button" class="example" data-pr="https://github.com/whatwg/dom/pull/1307">DOM #1307 · only adds</button>
+    </div>
+    <p class="muted hint">The four examples are saved in the repository and work offline, on the graph from before each change. Any other
+      link is read from GitHub. It works best on open pull requests: once a change is merged, the definitions it renamed may no longer be in today's graph.</p>
   </form>
 
-  <p id="error" class="muted" role="alert"></p>
+  <p id="error" class="callout" role="alert" aria-live="polite"></p>
+  <div id="busy" class="panel" hidden><div class="skeleton" style="width:55%"></div><div class="skeleton"></div><div class="skeleton" style="width:80%"></div></div>
 
   <div id="review" hidden>
     <div class="panel">
-      <h2 id="reviewTitle"></h2>
+      <h2><span id="reviewTitle"></span> <span class="badge offline" id="reviewOffline" hidden>saved copy</span></h2>
       <div id="reviewNotes"></div>
-      <p class="muted" id="reviewRule"></p>
+      <p class="muted" id="reviewRule" style="margin:12px 0 0"></p>
       <div class="chips" id="reviewDefinitions"></div>
     </div>
     <div class="grid">
-      <div class="panel"><h2>Review first <span class="tag" id="reviewFirstCount"></span></h2><div id="reviewFirst"></div></div>
-      <div class="panel"><h2>Weaker candidates <span class="tag" id="reviewWeakCount"></span></h2><div id="reviewWeak"></div></div>
+      <div class="panel"><h2><span class="dot"></span> Review first <span class="count" id="reviewFirstCount"></span></h2>
+        <p class="muted" style="margin:0">They link to a changed definition, or use it one step away.</p><div id="reviewFirst"></div></div>
+      <div class="panel"><h2><span class="dot weak"></span> Weaker candidates <span class="count" id="reviewWeakCount"></span></h2>
+        <p class="muted" style="margin:0">Reached only through longer chains of algorithms.</p><div id="reviewWeak"></div>
+        <div id="reviewKeptBox" hidden><h2 style="margin-top:18px"><span class="dot kept"></span> Probably unaffected <span class="count" id="reviewKeptCount"></span></h2>
+          <p class="muted" style="margin:0">They only reach definitions that were edited but keep their name.</p><div id="reviewKept"></div></div></div>
     </div>
     <div class="panel">
-      <h2>Checklist for the pull request <span class="tag" id="reviewApis"></span></h2>
+      <h2>Checklist for the pull request <span class="count" id="reviewApis"></span></h2>
+      <p class="muted" style="margin:0">Markdown, ready to paste into the description.</p>
       <textarea id="reviewMarkdown" readonly></textarea>
-      <p><button id="reviewCopy">Copy Markdown</button></p>
+      <p style="margin:10px 0 0"><button id="reviewCopy">Copy Markdown</button></p>
     </div>
   </div>
 
-  <label class="muted spaced" for="q">Or find a definition by name or id</label>
-  <input id="q" type="search" placeholder="for example: removing steps" autocomplete="off">
-  <div class="chips" id="examples"></div>
-  <div id="results"></div>
+  <h3 class="section">Explore one definition</h3>
+  <div class="panel">
+    <label class="field" for="q">Find a definition by name or id</label>
+    <input id="q" type="search" placeholder="for example: removing steps" autocomplete="off">
+    <div class="chips" id="examples"></div>
+    <div id="results"></div>
+  </div>
 
   <div id="answer" hidden>
     <div class="panel">
       <h2 id="title"></h2>
-      <p class="muted"><a id="link" target="_blank" rel="noopener"></a></p>
-      <p style="margin:10px 0 0">
-        <label class="muted">Algorithm path depth
-          <select id="depth"><option>1</option><option>2</option><option selected>3</option><option>4</option></select>
+      <p class="muted" style="margin:0"><a id="link" target="_blank" rel="noopener"></a></p>
+      <p style="margin:12px 0 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap">
+        <label class="muted">Follow algorithm chains up to
+          <select id="depth"><option>1</option><option>2</option><option selected>3</option><option>4</option></select> steps
         </label>
         <button id="add">Add to checklist</button>
       </p>
@@ -106,13 +200,13 @@ ul.plain li { padding:4px 0; border-bottom:1px solid var(--line); overflow-wrap:
       <div class="panel">
         <h2>Specifications that depend on it</h2>
         <svg id="map" viewBox="0 0 620 420" role="img" aria-label="Dependent specifications"></svg>
-        <p class="muted">Inner ring: review first. Outer ring: weaker candidates. Solid line: the specification links to the
-          definition directly. Dashed line: reached only through algorithm paths. Click a specification to see its paths.</p>
+        <div class="legend"><span><span class="dot"></span> review first</span><span><span class="dot weak"></span> weaker candidate</span>
+          <span><i></i> links to it directly</span><span><i class="dash"></i> only through algorithms</span><span>Click a specification for its paths.</span></div>
       </div>
       <div class="panel">
-        <h2>Review first <span class="tag" id="firstCount"></span></h2>
+        <h2><span class="dot"></span> Review first <span class="count" id="firstCount"></span></h2>
         <div id="first"></div>
-        <h2 style="margin-top:18px">Weaker candidates <span class="tag" id="weakCount"></span></h2>
+        <h2 style="margin-top:18px"><span class="dot weak"></span> Weaker candidates <span class="count" id="weakCount"></span></h2>
         <div id="weak"></div>
       </div>
     </div>
@@ -124,18 +218,37 @@ ul.plain li { padding:4px 0; border-bottom:1px solid var(--line); overflow-wrap:
     </div>
 
     <div class="panel">
-      <h2>API members that reach it <span class="tag" id="apiCount"></span></h2>
+      <h2>API members that reach it <span class="count" id="apiCount"></span></h2>
       <ul class="plain" id="apis"></ul>
       <details><summary class="muted">Cypher behind this page</summary><pre id="pageCypher"></pre></details>
     </div>
   </div>
 
   <div class="panel" id="checkPanel" hidden>
-    <h2>Review checklist <span class="tag" id="checkCount"></span></h2>
-    <p class="muted">Markdown for a pull request description. Add more definitions to merge them.</p>
+    <h2>Review checklist <span class="count" id="checkCount"></span></h2>
+    <p class="muted" style="margin:0">Markdown for a pull request description. Add more definitions to merge them.</p>
     <textarea id="markdown" readonly></textarea>
-    <p><button id="copy">Copy Markdown</button> <button id="clear">Clear</button></p>
+    <p style="margin:10px 0 0"><button id="copy">Copy Markdown</button> <button id="clear">Clear</button></p>
   </div>
+
+  <h3 class="section">The graph underneath</h3>
+  <p class="muted" id="info" style="margin:14px 0 0">Loading the store…</p>
+  <div class="stats" id="stats"></div>
+  <p class="schema">(<b>Spec</b>)<i>-[:LINKS_TO]-&gt;</i>(<b>Dfn</b>)<i>&lt;-[:USES]-</i>(<b>Dfn</b>)<i>&lt;-[:SPECIFIED_BY]-</i>(<b>Member</b>)<i>-[:ON]-&gt;</i>(<b>IDL</b>)<i>-[:EXTENDS]-&gt;</i>(<b>IDL</b>)</p>
+
+  <form class="panel" id="consoleForm">
+    <label class="field" for="cypher">Ask the graph yourself, in Cypher</label>
+    <textarea id="cypher" class="query" spellcheck="false"></textarea>
+    <div class="chips" id="queries"></div>
+    <p style="margin:12px 0 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap">
+      <button class="primary" id="run" style="padding:8px 18px">Run query</button>
+      <span class="muted" id="consoleNote">The store is opened read-only, so nothing here can change it. The first 50 rows are shown.</span></p>
+    <div class="table" id="rows" hidden></div>
+  </form>
+
+  <footer>Runs on your own machine. Data: <a href="https://github.com/w3c/webref" target="_blank" rel="noopener">W3C Webref</a>.
+    Single-term lookups also exist in Webref's backrefs and <a href="https://dontcallmedom.github.io/webdex/" target="_blank" rel="noopener">Webdex</a>;
+    this adds whole-change review, algorithm chains and API members. No AI model is used.</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -155,6 +268,10 @@ async function api(path, params) {
   return body;
 }
 const fail = error => { $("error").textContent = error.message; };
+const copyFrom = (button, box) => async () => {
+  try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand("copy"); }
+  button.textContent = "Copied"; setTimeout(() => { button.textContent = "Copy Markdown"; }, 1500);
+};
 
 function describe(spec) {
   const parts = [];
@@ -168,6 +285,7 @@ function drawMap(result) {
   const cx = 310, cy = 210, rings = [[1, 105, 12], [2, 180, 16]];
   const style = getComputedStyle(document.documentElement);
   const colour = { 1: style.getPropertyValue("--first"), 2: style.getPropertyValue("--weak") };
+  for (const [, radius] of rings) map.append(svg("circle", { cx, cy, r: radius, fill: "none", stroke: style.getPropertyValue("--line"), "stroke-dasharray": "2 6" }));
   for (const [tier, radius, cap] of rings) {
     const all = result.specs.filter(s => s.tier === tier), shown = all.slice(0, cap);
     shown.forEach((spec, index) => {
@@ -223,7 +341,7 @@ function reasons(spec) {
 let reviewSnapshot = "current";
 function listReview(box, specs) {
   box.replaceChildren();
-  if (!specs.length) box.append(el("p", "None in this snapshot.", "muted"));
+  if (!specs.length) box.append(el("p", "None.", "muted"));
   for (const spec of specs) {
     const row = el("button", null, "row");
     row.type = "button";
@@ -239,7 +357,7 @@ function listReview(box, specs) {
 
 async function reviewPull(link) {
   const button = $("reviewButton");
-  $("error").textContent = ""; $("review").hidden = true;
+  $("error").textContent = ""; $("review").hidden = true; $("busy").hidden = false;
   button.disabled = true; button.textContent = "Reading…";
   try {
     const result = await api("/api/review", { pr: link });
@@ -247,23 +365,29 @@ async function reviewPull(link) {
     reviewSnapshot = result.snapshot;
     $("review").hidden = false;
     $("reviewTitle").textContent = pull.owner + "/" + pull.repo + "#" + pull.number + ": " + pull.title;
-    $("reviewNotes").replaceChildren(...result.notes.map(note => el("p", note)));
+    $("reviewOffline").hidden = !result.offline;
+    $("reviewNotes").replaceChildren(...result.notes.map(note => el("p", note, "callout")));
     const shown = result.definitions.length ? result.definitions : result.nearby;
     $("reviewRule").textContent = result.definitions.length ? "Definitions this pull request removes, renames or edits. Select one to explore it:"
       : shown.length ? "Definitions near the edits. Select one to look it up:" : "";
     $("reviewDefinitions").replaceChildren(...shown.map(definition => {
-      const chip = el("button", (definition.text || "definition") + "  #" + definition.href.split("#")[1]);
+      const chip = el("button");
       chip.type = "button";
+      chip.append(el("span", (definition.text || "definition") + "  #" + definition.href.split("#")[1] + " "));
+      if (definition.kind) chip.append(el("span", definition.kind === "edited" ? "edited, kept" : "removed or renamed", "badge " + definition.kind));
       chip.addEventListener("click", () => show(definition.href, result.snapshot).then(() => $("answer").scrollIntoView({ behavior: "smooth" })));
       return chip;
     }));
-    const first = result.specs.filter(s => s.tier === 1), weak = result.specs.filter(s => s.tier === 2);
-    $("reviewFirstCount").textContent = first.length; $("reviewWeakCount").textContent = weak.length;
-    listReview($("reviewFirst"), first); listReview($("reviewWeak"), weak);
+    const tier = n => result.specs.filter(s => s.tier === n);
+    $("reviewFirstCount").textContent = tier(1).length; $("reviewWeakCount").textContent = tier(2).length;
+    $("reviewKeptCount").textContent = tier(3).length; $("reviewKeptBox").hidden = !tier(3).length;
+    listReview($("reviewFirst"), tier(1)); listReview($("reviewWeak"), tier(2)); listReview($("reviewKept"), tier(3));
     $("reviewApis").textContent = result.apis.length ? result.apis.length + (result.apis.length === 1 ? " API member involved" : " API members involved") : "";
+    $("reviewApis").hidden = !result.apis.length;
     $("reviewMarkdown").value = result.markdown;
+    history.replaceState(null, "", "#pr=" + encodeURIComponent(link));
   } catch (error) { fail(error); }
-  finally { button.disabled = false; button.textContent = "Review"; }
+  finally { button.disabled = false; button.textContent = "Review"; $("busy").hidden = true; }
 }
 
 async function show(reference, snapshot) {
@@ -284,15 +408,15 @@ async function show(reference, snapshot) {
     drawMap(result);
     $("apiCount").textContent = result.apis.length;
     const apis = $("apis"); apis.replaceChildren();
-    for (const item of result.apis.slice(0, 15)) {
+    for (const item of result.apis.slice(0, 16)) {
       const line = el("li");
       const anchor = el("a", item.interface + "." + item.member); anchor.href = item.href; anchor.target = "_blank"; anchor.rel = "noopener";
       line.append(anchor, el("span", "  " + item.spec + ", " + item.hops + (item.hops === 1 ? " hop" : " hops"), "tag"));
       apis.append(line);
     }
-    if (result.apis.length > 15) apis.append(el("li", "… " + (result.apis.length - 15) + " more", "muted"));
+    if (result.apis.length > 16) apis.append(el("li", "… " + (result.apis.length - 16) + " more", "muted"));
     if (!result.apis.length) apis.append(el("li", "None within this depth.", "muted"));
-    history.replaceState(null, "", "#d=" + encodeURIComponent(result.target));
+    if (!active) history.replaceState(null, "", "#d=" + encodeURIComponent(result.target));
     $("pageCypher").textContent = [cypher.links, cypher.algorithms, cypher.apis].join("\n\n").replaceAll("$depth", result.depth);
   } catch (error) { fail(error); }
 }
@@ -302,7 +426,7 @@ async function showPaths(spec, quiet) {
   const panel = $("pathPanel"), paths = $("paths"); paths.replaceChildren();
   panel.hidden = false;
   $("pathTitle").textContent = "How " + spec.title + " reaches it";
-  history.replaceState(null, "", "#d=" + encodeURIComponent(current.target) + "&spec=" + encodeURIComponent(spec.spec));
+  if (!active) history.replaceState(null, "", "#d=" + encodeURIComponent(current.target) + "&spec=" + encodeURIComponent(spec.spec));
   $("whyCypher").textContent = cypher.why.replaceAll("$depth", current.depth);
   try {
     const rows = spec.algorithms ? await api("/api/why", at({ d: current.target, spec: spec.spec, depth: current.depth })) : [];
@@ -313,6 +437,7 @@ async function showPaths(spec, quiet) {
         const hop = el("div", null, "hop" + (index === 0 ? " end" : ""));
         const anchor = el("a", row.names[index] || "(unnamed)"); anchor.href = row.chain[index]; anchor.target = "_blank"; anchor.rel = "noopener";
         hop.append(anchor, el("div", new URL(row.chain[index]).host, "tag"));
+        hop.lastChild.style.textAlign = "left";
         column.append(hop);
         if (index) column.append(el("div", "USES ↓", "uses"));
       }
@@ -333,7 +458,7 @@ async function search(text) {
     if (!rows.length) box.append(el("p", "No definition matches.", "muted"));
     for (const row of rows) {
       const button = el("button");
-      button.append(el("span", row.text || "(unnamed)"), el("span", "   " + row.spec + " · " + row.type + " · #" + row.href.split("#")[1], "tag"));
+      button.append(el("span", row.text || "(unnamed)"), el("span", row.spec + " · " + row.type + " · #" + row.href.split("#")[1], "tag"));
       button.addEventListener("click", () => show(row.href));
       box.append(button);
     }
@@ -350,39 +475,73 @@ async function refreshChecklist() {
   catch (error) { fail(error); }
 }
 
+async function runQuery() {
+  const box = $("rows"), button = $("run");
+  $("error").textContent = ""; button.disabled = true;
+  try {
+    const result = await api("/api/cypher", { q: $("cypher").value });
+    box.hidden = false; box.replaceChildren();
+    $("consoleNote").textContent = result.total + (result.total === 1 ? " row" : " rows") + (result.total > 50 ? ", first 50 shown." : ".");
+    if (!result.rows.length) return box.append(el("p", "No rows.", "muted"));
+    const table = el("table"), head = el("tr"), keys = Object.keys(result.rows[0]);
+    keys.forEach(key => head.append(el("th", key)));
+    table.append(head);
+    for (const row of result.rows) {
+      const line = el("tr");
+      keys.forEach(key => line.append(el("td", Array.isArray(row[key]) ? row[key].join(" → ") : row[key] === null ? "" : String(row[key]))));
+      table.append(line);
+    }
+    box.append(table);
+  } catch (error) { fail(error); $("error").scrollIntoView({ block: "center" }); }
+  finally { button.disabled = false; }
+}
+
 $("reviewForm").addEventListener("submit", event => { event.preventDefault(); if ($("pr").value.trim()) reviewPull($("pr").value.trim()); });
 document.querySelectorAll(".example").forEach(chip => chip.addEventListener("click", () => { $("pr").value = chip.dataset.pr; reviewPull(chip.dataset.pr); }));
-$("reviewCopy").addEventListener("click", async () => {
-  const box = $("reviewMarkdown");
-  try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand("copy"); }
-  $("reviewCopy").textContent = "Copied"; setTimeout(() => { $("reviewCopy").textContent = "Copy Markdown"; }, 1500);
-});
+$("reviewCopy").addEventListener("click", copyFrom($("reviewCopy"), $("reviewMarkdown")));
+$("copy").addEventListener("click", copyFrom($("copy"), $("markdown")));
 $("q").addEventListener("input", event => { clearTimeout(timer); timer = setTimeout(() => search(event.target.value), 180); });
-$("depth").addEventListener("change", () => { if (current) show(current.target); refreshChecklist(); });
+$("depth").addEventListener("change", () => { if (current) show(current.target, active); refreshChecklist(); });
 $("add").addEventListener("click", () => {
   if (!current) return;
   if (chosenFrom !== active) { chosen = []; chosenFrom = active; }  // one checklist comes from one graph
   if (!chosen.includes(current.target)) chosen.push(current.target);
-  refreshChecklist();
+  refreshChecklist().then(() => $("checkPanel").scrollIntoView({ behavior: "smooth", block: "nearest" }));
 });
 $("clear").addEventListener("click", () => { chosen = []; refreshChecklist(); });
-$("copy").addEventListener("click", async () => {
-  const box = $("markdown");
-  try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand("copy"); }
-  $("copy").textContent = "Copied"; setTimeout(() => { $("copy").textContent = "Copy Markdown"; }, 1500);
-});
+$("consoleForm").addEventListener("submit", event => { event.preventDefault(); runQuery(); });
 
 for (const [label, reference] of [["DOM removing steps", "dom#concept-node-remove-ext"], ["Fetch: fetch", "fetch#concept-fetch"],
                                   ["HTML: navigate", "html#navigate"], ["Web IDL: QuotaExceededError", "webidl#quotaexceedederror"]]) {
   const chip = el("button", label);
+  chip.type = "button";
   chip.addEventListener("click", () => show(reference));
   $("examples").append(chip);
 }
+const QUERIES = [
+  ["Most depended-on definitions", "MATCH (a:Dfn)-[:USES]->(d:Dfn)\nRETURN d.text AS definition, d.spec AS spec, count(a) AS algorithms\nORDER BY algorithms DESC LIMIT 10"],
+  ["Who leans on DOM most", "MATCH (s:Spec)-[:LINKS_TO]->(d:Dfn {spec:'dom'})\nRETURN s.title AS specification, count(d) AS links\nORDER BY links DESC LIMIT 10"],
+  ["APIs within 3 steps of fetch", "MATCH p=(d:Dfn {id:'concept-fetch', spec:'fetch'})<-[:USES*1..3]-(a:Dfn)<-[:SPECIFIED_BY]-(m:Member)\nRETURN m.owner AS interface, m.name AS member, min(length(p)) - 1 AS steps\nORDER BY steps, interface LIMIT 25"],
+  ["A chain across three specifications", "MATCH p=(a:Dfn {spec:'page-lifecycle'})-[:USES*1..3]->(d:Dfn {id:'concept-node-remove-ext'})\nRETURN [n IN nodes(p) | n.spec + ': ' + n.text] AS chain LIMIT 3"],
+];
+$("cypher").value = QUERIES[0][1];
+for (const [label, text] of QUERIES) {
+  const chip = el("button", label);
+  chip.type = "button";
+  chip.addEventListener("click", () => { $("cypher").value = text; runQuery(); });
+  $("queries").append(chip);
+}
+
 api("/api/info").then(info => {
   cypher = info.cypher;
   const n = info.nodes, r = info.relationships, f = value => (value || 0).toLocaleString("en-US");
-  $("info").textContent = "One Relate file: " + f(n.Dfn) + " definitions, " + f(n.Member) + " API members and " + f(n.Spec) +
+  $("snapshotPill").textContent = "Webref " + info.revision.slice(0, 7);
+  $("info").textContent = "One Relate file, opened read-only: " + f(n.Dfn) + " definitions, " + f(n.Member) + " API members and " + f(n.Spec) +
     " specifications, joined by " + f(r.USES) + " algorithm links. Webref snapshot " + info.snapshot + " (" + info.revision.slice(0, 10) + ").";
+  for (const [value, label] of [[n.Spec, "specifications"], [n.Dfn, "definitions and algorithms"], [n.Member, "API members"],
+                                [Object.values(r).reduce((sum, count) => sum + count, 0), "relationships"]]) {
+    const tile = el("div", null, "stat"); tile.append(el("b", f(value)), el("span", label)); $("stats").append(tile);
+  }
   const link = new URLSearchParams(location.hash.slice(1));
   if (link.get("pr")) { $("pr").value = link.get("pr"); return reviewPull(link.get("pr")); }
   if (link.get("d")) return show(link.get("d")).then(() => {
