@@ -77,6 +77,7 @@ button:disabled { opacity:.6; cursor:progress; }
 .badge.changed { color:var(--target); } .badge.edited { color:var(--muted); } .badge.offline { color:var(--ok); }
 .grid { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:16px; }
 @media (max-width:860px) { .grid { grid-template-columns:1fr; } }
+#answer .grid > .panel:first-child { align-self:start; }
 .count { font:12px/1 var(--mono); color:var(--muted); background:var(--code); border-radius:999px; padding:4px 8px; }
 .dot { width:9px; height:9px; border-radius:50%; display:inline-block; background:var(--first); }
 .dot.weak { background:var(--weak); } .dot.kept { background:transparent; border:1.5px solid var(--weak); }
@@ -286,35 +287,57 @@ function drawMap(result) {
   const style = getComputedStyle(document.documentElement);
   const colour = { 1: style.getPropertyValue("--first"), 2: style.getPropertyValue("--weak") };
   for (const [, radius] of rings) map.append(svg("circle", { cx, cy, r: radius, fill: "none", stroke: style.getPropertyValue("--line"), "stroke-dasharray": "2 6" }));
+  const nodes = [], hidden = [];
   for (const [tier, radius, cap] of rings) {
-    const all = result.specs.filter(s => s.tier === tier), shown = all.slice(0, cap);
+    const all = result.specs.filter(spec => spec.tier === tier), shown = all.slice(0, cap);
     shown.forEach((spec, index) => {
       const angle = (index / shown.length) * 2 * Math.PI - Math.PI / 2 + (tier === 2 ? 0.2 : 0);
-      const x = cx + radius * Math.cos(angle), y = cy + radius * Math.sin(angle);
-      const size = 6 + Math.min(12, Math.sqrt(spec.algorithms) * 2);
-      const group = svg("g", { class: "spec", tabindex: 0, role: "button" });
-      group.append(svg("line", { x1: cx, y1: cy, x2: x, y2: y, stroke: colour[tier], "stroke-width": 1.5,
-                                 "stroke-dasharray": spec.direct ? "" : "5 5", opacity: 0.7 }));
-      group.append(svg("circle", { cx: x, cy: y, r: size, fill: colour[tier] }));
-      const right = Math.cos(angle) >= 0;
-      const label = svg("text", { x: x + (right ? size + 5 : -size - 5), y: y + 4, "text-anchor": right ? "start" : "end" });
-      label.textContent = spec.spec.length > 24 ? spec.spec.slice(0, 23) + "…" : spec.spec;
-      const tip = svg("title", {}); tip.textContent = spec.title + ": " + describe(spec);
-      group.append(label, tip);
-      group.addEventListener("click", () => showPaths(spec));
-      group.addEventListener("keydown", event => { if (event.key === "Enter") showPaths(spec); });
-      map.append(group);
+      nodes.push({ spec, tier, angle, x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle),
+                   size: 6 + Math.min(10, Math.sqrt(spec.algorithms) * 1.8) });
     });
-    if (all.length > shown.length) {
-      const more = svg("text", { x: 8, y: tier === 1 ? 16 : 34 });
-      more.textContent = "+" + (all.length - shown.length) + " more in the " + (tier === 1 ? "inner" : "outer") + " ring (see the list)";
-      map.append(more);
-    }
+    if (all.length > shown.length) hidden.push("+" + (all.length - shown.length) + (tier === 1 ? " to review first" : " weaker"));
   }
-  map.append(svg("circle", { cx, cy, r: 20, fill: style.getPropertyValue("--target") }));
-  const name = svg("text", { x: cx, y: cy + 38, "text-anchor": "middle", "font-weight": 600 });
-  name.textContent = result.definition.text || "definition";
-  map.append(name);
+  for (const node of nodes) {
+    node.group = svg("g", { class: "spec", tabindex: 0, role: "button" });
+    node.group.append(svg("line", { x1: cx, y1: cy, x2: node.x, y2: node.y, stroke: colour[node.tier], "stroke-width": 1.5,
+                                    "stroke-dasharray": node.spec.direct ? "" : "5 5", opacity: 0.55 }));
+    const tip = svg("title", {}); tip.textContent = node.spec.title + ": " + describe(node.spec);
+    node.group.append(tip);
+    node.group.addEventListener("click", () => showPaths(node.spec));
+    node.group.addEventListener("keydown", event => { if (event.key === "Enter") showPaths(node.spec); });
+    map.append(node.group);
+  }
+  const centre = svg("text", { x: cx, y: cy + 38, "text-anchor": "middle", "font-weight": 600 });
+  centre.textContent = result.definition.text || "definition";
+  const middle = svg("circle", { cx, cy, r: 20, fill: style.getPropertyValue("--target") });
+  const circles = nodes.map(node => { const c = svg("circle", { cx: node.x, cy: node.y, r: node.size, fill: colour[node.tier] }); node.group.append(c); return c; });
+  map.append(middle, centre);
+  const taken = [...nodes.map(node => ({ x: node.x - node.size, y: node.y - node.size, width: node.size * 2, height: node.size * 2 })),
+                 { x: cx - 20, y: cy - 20, width: 40, height: 40 }, centre.getBBox()];
+  const clash = box => box.x < 0 || box.x + box.width > 620 || box.y < 0 || box.y + box.height > 400 ||
+    taken.some(other => box.x < other.x + other.width + 2 && other.x < box.x + box.width + 2 && box.y < other.y + other.height && other.y < box.y + box.height);
+  let unlabelled = 0;
+  for (const node of nodes) {   // review-first specifications come first, so they get the clear positions
+    const label = svg("text", {});
+    label.textContent = node.spec.spec.length > 22 ? node.spec.spec.slice(0, 21) + "…" : node.spec.spec;
+    node.group.append(label);
+    const side = Math.cos(node.angle) >= 0 ? 1 : -1;
+    let placed = false;
+    for (const [dx, dy] of [[side, 0], [side, -11], [side, 11], [-side, 0], [0, -1], [0, 1], [side, -22], [side, 22]]) {
+      label.setAttribute("x", node.x + dx * (node.size + 5));
+      label.setAttribute("y", node.y + 4 + (dx ? dy : dy * (node.size + 9)));
+      label.setAttribute("text-anchor", dx > 0 ? "start" : dx < 0 ? "end" : "middle");
+      const box = label.getBBox();
+      if (!clash(box)) { taken.push(box); placed = true; break; }
+    }
+    if (!placed) { label.remove(); unlabelled++; }
+  }
+  if (unlabelled) hidden.push(unlabelled + " unlabelled (hover a dot)");
+  if (hidden.length) {
+    const more = svg("text", { x: 310, y: 415, "text-anchor": "middle" });
+    more.textContent = hidden.join(" · ") + ". All are in the lists.";
+    map.append(more);
+  }
 }
 
 function listSpecs(target, specs) {

@@ -24,7 +24,7 @@ The relationships that matter:
 ## How it uses Relate
 
 - **Mode:** single file, embedded in Python (`relate-db` 1.4.0).
-- **Why this mode:** the whole graph is one 43 MB file that ships in this repository. A judge can query it offline with no server, no keys and no download.
+- **Why this mode:** the whole graph is one 43 MB file that ships in this repository. A judge can query it offline with no database server, no keys and no download.
 - **What the graph models:** the 775 specifications listed in one pinned [W3C Webref](https://github.com/w3c/webref) commit. 568 of them contribute definitions.
 
 | Nodes | Count | Relationships | Count |
