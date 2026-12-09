@@ -82,6 +82,10 @@ For those four, the review runs on the graph taken before the change. Any other 
 * Sources must be Bikeshed (`.bs`), `.src.html` or HTML's `source`.
 * For pull requests that are not saved examples, GitHub allows 60 anonymous requests an hour and a review uses three. Set `GITHUB_TOKEN` for more.
 
+### Zero-install preview
+
+`docs/demo/index.html` is the same explorer with answers captured from a real Relate store: the four example pull requests, four example definitions and the starter queries. It is a recording, not a live database, and anything else needs the local app. Rebuild it with `python make_static.py`.
+
 ### The visual explorer
 
 ![The explorer showing which specifications depend on DOM's removing steps](docs/explorer.png)
