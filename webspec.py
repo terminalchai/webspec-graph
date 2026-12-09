@@ -56,8 +56,9 @@ def checklist_markdown(result, snapshot):
         out += ["", f"<details><summary>Weaker candidates ({len(weaker)}), reached only through longer "
                     "algorithm paths</summary>", "", *weaker, "", "</details>"]
     if kept:
-        out += ["", f"<details><summary>Probably unaffected ({len(kept)}): they only reach definitions that were "
-                    "edited but keep their name</summary>", "", *kept, "", "</details>"]
+        out += ["", f"<details><summary>Lower priority ({len(kept)}): they only reach definitions that were "
+                    "edited but keep their name. No removed or renamed definition links to them, "
+                    "but that does not prove they are unaffected</summary>", "", *kept, "", "</details>"]
     return "\n".join(out)
 
 

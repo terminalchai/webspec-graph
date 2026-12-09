@@ -76,7 +76,7 @@ It reads which existing definitions the change removes, renames or edits, asks t
 
 For those four, the review runs on the graph taken before the change. Any other pull request runs on the current graph, so it works best on open pull requests: once a change is merged, the definitions it renamed may no longer be there.
 
-* Changing the line that defines a term is enough to count. Where the added lines define the same term again, it is labelled "edited but kept", and specifications that only reach such terms are listed last as probably unaffected. The label is a rough guide: on [HTML #12416](https://github.com/whatwg/html/pull/12416) it moves one of three unneeded specifications out of "Review first".
+* Changing the line that defines a term is enough to count. Where the added lines define the same term again, it is labelled "edited but kept", and specifications that only reach such terms are listed last as "Lower priority". That tier is a heuristic, not a verdict: it means no removed or renamed definition links to them, and it was not tested separately. The label is a rough guide: on [HTML #12416](https://github.com/whatwg/html/pull/12416) it moves one of three unneeded specifications out of "Review first".
 * If a change touches no definition's line, the tool says so and gives no list. It shows the definitions near the edits for you to look up.
 * The specification is found from the repository (`whatwg/<name>` or `<owner>.github.io/<name>`). Otherwise add `--spec <shortname>`.
 * Sources must be Bikeshed (`.bs`), `.src.html` or HTML's `source`.
@@ -194,7 +194,7 @@ The rules for reading a pull request, the pull requests to test them on, and the
 | Nothing matched | 1 | 0 of 2 | 0 of 2 | 0 |
 | All | 13 | 11 of 32 | 5 of 32 | 63 |
 
-The baseline flags the same number of repositories, taking those that link most to the changed specification as a whole.
+The baseline is a popularity ranking, not Webdex or Webref backrefs: for each pull request it flags the same number of repositories as the tool did, taking those that link most often to the changed specification as a whole. Only the removed-definition rule was validated on unseen changes. Renames and edits share that row, and the "Lower priority" tier was not tested on its own. The numbers come from direct links; the longer paths were not shown to add recall (see the backtest).
 
 * It passed its mark for changes that remove, rename or edit a definition's line, on the smallest sample the mark allowed. One in three flagged repositories was a linked follow-up; the others may or may not have needed work.
 * The guess for other changes did worse than the baseline, so it was removed from the tool.
