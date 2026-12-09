@@ -84,7 +84,7 @@ For those four, the review runs on the graph taken before the change. Any other 
 
 ### Zero-install preview
 
-`docs/demo/index.html` is the same explorer with answers captured from a real Relate store: the four example pull requests, four example definitions and the starter queries. It is a recording, not a live database, and anything else needs the local app. Rebuild it with `python make_static.py`.
+Open it in a browser: https://terminalchai.github.io/webspec-graph/demo/ . `docs/demo/index.html` is the same explorer with answers captured from a real Relate store: the four example pull requests, four example definitions and the starter queries. It is a recording, not a live database, and anything else needs the local app. Rebuild it with `python make_static.py`.
 
 ### The visual explorer
 

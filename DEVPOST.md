@@ -36,6 +36,8 @@ Python and relate-db 1.4.0. Data from W3C Webref (MIT). Codex wrote the first pr
 
 ## Try it in 2 minutes
 
+No install: open the pre-captured preview at https://terminalchai.github.io/webspec-graph/demo/ (real Relate answers for the four example pull requests; a recording, not a live database).
+
 Needs Python 3.9 or later. No database server, no API keys.
 
 ```
