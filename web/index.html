@@ -101,8 +101,6 @@ svg .spec { cursor:pointer; } svg .spec:hover circle { stroke:var(--text); strok
 pre, textarea { background:var(--code); border:1px solid var(--line); border-radius:10px; padding:12px; color:inherit;
                 font:13px/1.55 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 0; }
 textarea { width:100%; min-height:220px; resize:vertical; }
-#reviewMarkdown { min-height:120px; height:140px; }
-.more { margin-top:8px; width:100%; color:var(--muted); background:transparent; }
 textarea.query { min-height:92px; font:14px/1.5 var(--mono); }
 details > summary { cursor:pointer; margin-top:12px; }
 ul.plain { list-style:none; margin:0; padding:0; columns:2 320px; column-gap:28px; }
@@ -149,7 +147,8 @@ footer { margin-top:56px; padding-top:18px; border-top:1px solid var(--line); co
       <button type="button" class="example" data-pr="https://github.com/whatwg/html/pull/12416">HTML #12416 · renames and edits</button>
       <button type="button" class="example" data-pr="https://github.com/whatwg/dom/pull/1307">DOM #1307 · only adds</button>
     </div>
-    <p class="muted hint">Examples work offline. Other links are read from GitHub; open pull requests work best.</p>
+    <p class="muted hint">The four examples are saved in the repository and work offline, on the graph from before each change. Any other
+      link is read from GitHub. It works best on open pull requests: once a change is merged, the definitions it renamed may no longer be in today's graph.</p>
   </form>
 
   <p id="error" class="callout" role="alert" aria-live="polite"></p>
@@ -164,15 +163,15 @@ footer { margin-top:56px; padding-top:18px; border-top:1px solid var(--line); co
     </div>
     <div class="grid">
       <div class="panel"><h2><span class="dot"></span> Review first <span class="count" id="reviewFirstCount"></span></h2>
-        <p class="muted" style="margin:0">Link to a changed definition, or one step away.</p><div id="reviewFirst"></div></div>
+        <p class="muted" style="margin:0">They link to a changed definition, or use it one step away.</p><div id="reviewFirst"></div></div>
       <div class="panel"><h2><span class="dot weak"></span> Weaker candidates <span class="count" id="reviewWeakCount"></span></h2>
-        <p class="muted" style="margin:0">Only through longer algorithm chains.</p><div id="reviewWeak"></div>
+        <p class="muted" style="margin:0">Reached only through longer chains of algorithms.</p><div id="reviewWeak"></div>
         <div id="reviewKeptBox" hidden><h2 style="margin-top:18px"><span class="dot kept"></span> Lower priority <span class="count" id="reviewKeptCount"></span></h2>
-          <p class="muted" style="margin:0">Only reach definitions edited but kept.</p><div id="reviewKept"></div></div></div>
+          <p class="muted" style="margin:0">They only reach definitions that were edited but keep their name.</p><div id="reviewKept"></div></div></div>
     </div>
     <div class="panel">
       <h2>Checklist for the pull request <span class="count" id="reviewApis"></span></h2>
-      <p class="muted" style="margin:0">Markdown to paste into the pull request.</p>
+      <p class="muted" style="margin:0">Markdown, ready to paste into the description.</p>
       <textarea id="reviewMarkdown" readonly></textarea>
       <p style="margin:10px 0 0"><button id="reviewCopy">Copy Markdown</button></p>
     </div>
@@ -354,18 +353,19 @@ function listSpecs(target, specs) {
 }
 
 function reasons(spec) {
+  const short = href => "#" + href.split("#")[1];
   const parts = [];
-  if (spec.direct.length) parts.push(spec.direct.length === 1 ? "direct link" : spec.direct.length + " direct links");
+  if (spec.direct.length) parts.push("links to " + spec.direct.slice(0, 2).map(short).join(", ") + (spec.direct.length > 2 ? " and " + (spec.direct.length - 2) + " more" : ""));
   const paths = spec.paths.reduce((sum, p) => sum + p.algorithms, 0);
-  if (paths) parts.push(paths + (paths === 1 ? " algorithm" : " algorithms"));
-  return parts.join(" · ");
+  if (paths) parts.push(paths + (paths === 1 ? " algorithm dependency" : " algorithm dependencies"));
+  return parts.join("; ");
 }
 
 let reviewSnapshot = "current";
-function listReview(box, specs, limit = 8) {
+function listReview(box, specs) {
   box.replaceChildren();
   if (!specs.length) box.append(el("p", "None.", "muted"));
-  specs.forEach((spec, index) => {
+  for (const spec of specs) {
     const row = el("button", null, "row");
     row.type = "button";
     row.append(el("span", spec.title), el("span", reasons(spec), "tag"));
@@ -374,14 +374,7 @@ function listReview(box, specs, limit = 8) {
       const found = current && current.specs.find(item => item.spec === spec.spec);
       if (found) return showPaths(found);
     }));
-    if (index >= limit) row.hidden = true;
     box.append(row);
-  });
-  if (specs.length > limit) {
-    const more = el("button", "Show all " + specs.length, "more");
-    more.type = "button";
-    more.addEventListener("click", () => { box.querySelectorAll(".row").forEach(row => { row.hidden = false; }); more.remove(); });
-    box.append(more);
   }
 }
 
@@ -411,7 +404,7 @@ async function reviewPull(link) {
     const tier = n => result.specs.filter(s => s.tier === n);
     $("reviewFirstCount").textContent = tier(1).length; $("reviewWeakCount").textContent = tier(2).length;
     $("reviewKeptCount").textContent = tier(3).length; $("reviewKeptBox").hidden = !tier(3).length;
-    listReview($("reviewFirst"), tier(1)); listReview($("reviewWeak"), tier(2), 6); listReview($("reviewKept"), tier(3), 4);
+    listReview($("reviewFirst"), tier(1)); listReview($("reviewWeak"), tier(2)); listReview($("reviewKept"), tier(3));
     $("reviewApis").textContent = result.apis.length ? result.apis.length + (result.apis.length === 1 ? " API member involved" : " API members involved") : "";
     $("reviewApis").hidden = !result.apis.length;
     $("reviewMarkdown").value = result.markdown;
