@@ -4,6 +4,8 @@
 
 Paste a web specification pull request and see which other specifications to check, with the reason for each.
 
+**Demo video (2 min):** https://youtu.be/VGd56Uy3nVE · **Zero-install preview:** https://terminalchai.github.io/webspec-graph/demo/
+
 ![The explorer reviewing Fetch pull request 1823: the definition it renames and the specifications to check](docs/review.png)
 
 ## Use case
